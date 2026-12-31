@@ -64,11 +64,12 @@ The file must belong to root or to the user that the Server runs as. With anothe
 owner, the Server answers `storage_admission_unavailable`. The Server doesn't
 check the owners of the parent directories, so mount them from a place you trust.
 
-Each Server process opens at most four database connections. Query tasks have a
-fixed bound of 16 pending or leased tasks per namespace. Beyond it, new queries
-are refused with HTTP `429` and `query_task_queue_full`. To bound task
-concurrency, size each SDK worker's slots and the number of workers. See
-[Task queue admission](/docs/polyglot/task-queue-admission).
+Each Server process opens at most four database connections. A namespace has 16
+open queries at a time in each Server process, and 64 in all processes together.
+The next one waits for its place. If none becomes free within
+`DW_QUERY_TASK_TIMEOUT`, it gets HTTP `429` with `query_task_queue_full`. To
+bound task concurrency, size each SDK worker's slots and the number of workers.
+See [Task queue admission](/docs/polyglot/task-queue-admission).
 
 The Server also reads these settings:
 
@@ -193,13 +194,12 @@ Sticky execution has no standalone server-image environment variables. See
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Default page size for worker history reads. A page also ends at 8 MiB of payloads, but it always holds at least one event. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Maximum page size honored on worker history reads. Every page holds 1 to 1000 events. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Seconds the control plane waits for a synchronous pre-accept update validator result. |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Seconds an update-validation task lease remains owned before a replacement validator-capable worker may retry it. |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Seconds the control plane waits for a query task response from the worker. |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Seconds from a query's request to its answer, including any wait for a worker or for a place. |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Lease timeout for query tasks handed to workers, at least 1 second. A lease never outlasts the original query deadline. |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Minimum time in seconds that the Server keeps query-task result rows. It keeps them longer when the query timeout and lease timeout need it. |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Maximum seconds each idle query-task worker poll waits. |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | unset | Node-wide cap on held query-task and update-validation poll waits, separate from `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. A pending query task is still claimed before a poll waits. Unset, waits are unbounded. |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Default workflow-task lease timeout in seconds. |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Seconds that a worker holds a workflow task or an update validation. |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Default activity-task lease timeout, an integer from 1 to 86400 seconds. Any other value refuses startup. |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Seconds after a worker heartbeat before the worker registration is stale. |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Cadence in seconds advertised to SDKs in worker register and heartbeat acknowledgements. |

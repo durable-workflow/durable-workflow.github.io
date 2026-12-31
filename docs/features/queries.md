@@ -54,14 +54,15 @@ The Server refuses or fails a query when:
 | The arguments don't match the query's declared parameters. | `422`, `invalid_query_arguments`, with `validation_errors` |
 | History retention pruned the run's history. | `409`, `query_history_unavailable` |
 | No live worker for the run's task queue supports queries for this workflow. | `409`, `query_worker_unavailable` or `query_worker_incompatible` |
-| The namespace already has 16 pending or running query tasks. | `429`, `query_task_queue_full`; see [task queue admission](../polyglot/task-queue-admission.md) |
+| No place for another open query became free before the query timeout. A namespace has 16 of them in each Server process. | `429`, `query_task_queue_full`; see [task queue admission](../polyglot/task-queue-admission.md) |
 | No worker claimed the task, or the worker didn't answer, before the query timeout. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` or `query_worker_timeout` |
 | The handler threw or returned an error. | `409`, the worker's failure reason, `query_rejected` by default, with its message |
 
-The query timeout is `DW_QUERY_TASK_TIMEOUT` seconds. It defaults to the
-worker poll timeout. While no compatible worker is available, the Server keeps
-retrying until the timeout before it answers `query_worker_unavailable`. See
-[Worker protocol and query transport](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
+The query timeout is `DW_QUERY_TASK_TIMEOUT` seconds, 45 by default. It counts
+from the request, including any wait for a worker or for a place. While no
+compatible worker is available, the Server keeps retrying until the timeout
+before it answers `query_worker_unavailable`. See [Worker protocol and query
+transport](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
 ## Answer a query {#answer-a-query}
 

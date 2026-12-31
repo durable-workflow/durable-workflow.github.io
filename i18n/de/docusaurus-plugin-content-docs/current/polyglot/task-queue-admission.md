@@ -94,7 +94,7 @@ dw task-queue:describe payments
 | `saturated` | Alle Slots sind belegt | Starten Sie mehr Worker oder geben Sie ihnen mehr Slots |
 | `no_slots` | Die Worker haben keine Slots für diese Art von Task | Prüfen Sie die Einstellungen des Workers |
 | `no_active_workers` | Kein Worker fragt nach Tasks dieser Queue | Starten Sie einen und vergleichen Sie den Namen der Queue, den Namespace und die Adresse des Servers |
-| `full` | 16 [Abfragen](../features/queries.md) warten. Weitere werden mit `query_task_queue_full` abgelehnt | Senden Sie weniger Abfragen oder starten Sie mehr Worker |
+| `full` | 16 [Abfragen](../features/queries.md) sind offen. Weitere warten auf einen Platz und bekommen `query_task_queue_full`, wenn keiner rechtzeitig frei wird | Senden Sie weniger Abfragen oder starten Sie mehr Worker |
 
 `dw debug workflow <workflow-id>` zeigt, auf welche Queue und welchen Typ ein
 offener Workflow wartet.

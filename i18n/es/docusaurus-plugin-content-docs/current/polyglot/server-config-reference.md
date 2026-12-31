@@ -36,7 +36,7 @@ Un archivo ausente, no válido o demasiado antiguo cuenta como `fenced`, con el 
 
 El archivo debe pertenecer a root o al usuario con el que se ejecuta el Server. Si pertenece a otro usuario, el Server responde `storage_admission_unavailable`. El Server no comprueba a quién pertenecen los directorios superiores, así que móntelos desde una ubicación de confianza.
 
-Cada proceso de Server abre como máximo cuatro conexiones de base de datos. Las tareas de consulta tienen un límite fijo de 16 tareas pendientes o bajo lease por namespace. Por encima de él, las nuevas consultas se rechazan con HTTP `429` y `query_task_queue_full`. Para acotar la concurrencia de tareas, dimensione los slots de cada worker del SDK y el número de workers. Consulte [Admisión en colas de tareas](/docs/polyglot/task-queue-admission).
+Cada proceso de Server abre como máximo cuatro conexiones de base de datos. Un namespace tiene como máximo 16 consultas abiertas a la vez en cada proceso del Server, y 64 en todos los procesos juntos. La siguiente espera su lugar. Si ninguno queda libre dentro de `DW_QUERY_TASK_TIMEOUT`, recibe HTTP `429` con `query_task_queue_full`. Para acotar la concurrencia de tareas, dimensione los slots de cada worker del SDK y el número de workers. Consulte [Admisión en colas de tareas](/docs/polyglot/task-queue-admission).
 
 El Server también lee estos ajustes:
 
@@ -113,13 +113,12 @@ La ejecución sticky no tiene variables de entorno independientes en la imagen d
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamaño de página predeterminado para las lecturas de historial de los workers. Una página también termina a los 8 MiB de payloads, pero siempre contiene al menos un evento. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Máximo tamaño de página respetado en las lecturas de historial de los workers. Cada página contiene de 1 a 1000 eventos. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Segundos que el plano de control espera el resultado de un validador síncrono antes de aceptar una actualización. |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Segundos durante los que un validador conserva el lease de una tarea antes de que un worker de reemplazo con capacidad de validación pueda reintentarlo. |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Segundos que el plano de control espera la respuesta del worker a una tarea de consulta. |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Segundos desde la petición de una consulta hasta su respuesta, incluida la espera de un worker o de un lugar. |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Plazo del lease de las tareas de consulta entregadas a los workers, como mínimo 1 segundo. Un lease nunca dura más que el plazo original de la consulta. |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Tiempo mínimo, en segundos, que el Server conserva las filas de resultados de consultas. Las conserva más tiempo si lo exigen el timeout de la consulta y el del lease. |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Máximo de segundos que espera cada sondeo inactivo de tareas de consulta. |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | sin definir | Límite de todo el nodo para las esperas retenidas de sondeos de tareas de consulta y de validación de actualizaciones, independiente de `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Una tarea de consulta pendiente se sigue reclamando antes de que el sondeo espere. Si no se define, las esperas no tienen límite. |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Plazo predeterminado del lease de una tarea de workflow, en segundos. |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Segundos durante los que un worker conserva una tarea de workflow o la validación de una actualización. |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Plazo predeterminado del lease de una tarea de actividad, un entero de 1 a 86400 segundos. Cualquier otro valor impide el arranque. |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Segundos tras el heartbeat de un worker antes de considerar obsoleto su registro. |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Cadencia en segundos anunciada a los SDK en las confirmaciones de registro y heartbeat del worker. |

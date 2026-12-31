@@ -91,7 +91,7 @@ dw task-queue:describe payments
 | `saturated` | Усі слоти зайняті | Запустіть більше worker-ів або дайте їм більше слотів |
 | `no_slots` | Worker-и не мають слотів для завдань цього виду | Перевірте налаштування worker-а |
 | `no_active_workers` | Жоден worker не просить завдань із цієї черги | Запустіть worker і порівняйте назву черги, namespace та адресу Server |
-| `full` | Чекають 16 [query](../features/queries.md). Наступні відхиляються з `query_task_queue_full` | Надсилайте менше query або запустіть більше worker-ів |
+| `full` | Відкрито 16 [query](../features/queries.md). Наступні чекають на місце й отримують `query_task_queue_full`, якщо жодне не звільниться вчасно | Надсилайте менше query або запустіть більше worker-ів |
 
 `dw debug workflow <workflow-id>` показує, на яку чергу і який тип чекає
 відкритий workflow.

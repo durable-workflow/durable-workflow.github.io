@@ -36,7 +36,7 @@ Un fichier absent, invalide ou trop ancien équivaut à `fenced`, avec le motif 
 
 Le fichier doit appartenir à root ou à l’utilisateur sous lequel tourne le Server. Avec un autre propriétaire, le Server répond `storage_admission_unavailable`. Le Server ne vérifie pas les propriétaires des répertoires parents : montez-les donc depuis un emplacement de confiance.
 
-Chaque processus Server ouvre au plus quatre connexions à la base de données. Les tâches de requête de lecture ont une borne fixe de 16 tâches en attente ou louées par namespace. Au-delà, les nouvelles requêtes de lecture sont refusées avec HTTP `429` et `query_task_queue_full`. Pour borner la concurrence des tâches, dimensionnez les emplacements de chaque worker SDK et le nombre de workers. Consultez [Admission des files de tâches](/docs/polyglot/task-queue-admission).
+Chaque processus Server ouvre au plus quatre connexions à la base de données. Un namespace a au plus 16 requêtes de lecture ouvertes à la fois dans chaque processus Server, et 64 dans tous les processus ensemble. La suivante attend sa place. Si aucune ne se libère pendant `DW_QUERY_TASK_TIMEOUT`, elle reçoit HTTP `429` avec `query_task_queue_full`. Pour borner la concurrence des tâches, dimensionnez les emplacements de chaque worker SDK et le nombre de workers. Consultez [Admission des files de tâches](/docs/polyglot/task-queue-admission).
 
 Le Server lit aussi ces paramètres :
 
@@ -128,13 +128,12 @@ L’exécution sticky n’a pas de variables d’environnement propres à l’im
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Taille de page par défaut pour la lecture d’historique par les workers. Une page s'arrête aussi à 8 Mio de payloads, mais elle contient toujours au moins un événement. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Taille de page maximale acceptée pour la lecture d’historique par les workers. Chaque page contient de 1 à 1000 événements. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Secondes pendant lesquelles le plan de contrôle attend le résultat d’un validateur synchrone avant d’accepter une mise à jour. |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Durée en secondes du bail d’une tâche de validation de mise à jour avant qu’un autre worker capable de validation puisse réessayer. |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Secondes pendant lesquelles le plan de contrôle attend la réponse du worker à une tâche de requête de lecture. |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Secondes entre l’envoi d’une requête de lecture et sa réponse, y compris l’attente d’un worker ou d’une place. |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Durée du bail des tâches de requête de lecture confiées aux workers, au moins 1 seconde. Un bail ne dépasse jamais l’échéance d’origine de la requête. |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Durée minimale, en secondes, pendant laquelle le Server conserve les lignes de résultat des tâches de requête de lecture. Il les conserve plus longtemps si le délai de la requête et celui du bail l’exigent. |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Attente maximale en secondes de chaque poll worker inactif de requête de lecture. |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | non définie | Plafond, à l’échelle du nœud, des attentes de polls de requête de lecture et de validation de mise à jour, distinct de `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Une tâche de requête en attente est toujours attribuée avant qu’un poll n’attende. Si la variable n’est pas définie, les attentes ne sont pas bornées. |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Durée par défaut, en secondes, du bail d’une tâche de workflow. |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Secondes pendant lesquelles un worker garde une tâche de workflow ou la validation d’une mise à jour. |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Durée par défaut du bail d’une tâche d’activité, un entier de 1 à 86400 secondes. Toute autre valeur empêche le démarrage. |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Secondes après le dernier heartbeat avant que l’enregistrement du worker soit considéré comme périmé. |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Cadence en secondes annoncée aux SDK dans les accusés de réception d’enregistrement et de heartbeat. |

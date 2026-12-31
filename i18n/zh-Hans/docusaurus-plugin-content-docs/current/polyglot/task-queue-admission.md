@@ -71,7 +71,7 @@ dw task-queue:describe payments
 | `saturated` | 所有槽位都已占用 | 启动更多 Worker，或给它们更多槽位 |
 | `no_slots` | Worker 没有用于这类任务的槽位 | 检查 Worker 的设置 |
 | `no_active_workers` | 没有 Worker 请求这个队列的任务 | 启动一个，并核对队列名称、命名空间和 Server 的地址 |
-| `full` | 已有 16 个[查询](../features/queries.md)在等待。更多查询会以 `query_task_queue_full` 被拒绝 | 减少查询，或启动更多 Worker |
+| `full` | 已有 16 个[查询](../features/queries.md)处于打开状态。更多查询会等待名额，如果没有及时空出，就会收到 `query_task_queue_full` | 减少查询，或启动更多 Worker |
 
 `dw debug workflow <workflow-id>` 会显示未关闭的工作流正在等待哪个队列和哪种类型。
 

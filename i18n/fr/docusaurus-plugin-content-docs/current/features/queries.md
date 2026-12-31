@@ -61,12 +61,13 @@ Le Server refuse une requête de lecture ou la fait échouer quand :
 | Les arguments ne correspondent pas aux paramètres déclarés de la requête de lecture. | `422`, `invalid_query_arguments`, avec `validation_errors` |
 | La rétention de l’historique a purgé l’historique de l’exécution. | `409`, `query_history_unavailable` |
 | Aucun worker actif de la file de tâches de l’exécution ne prend en charge les requêtes de lecture pour ce workflow. | `409`, `query_worker_unavailable` ou `query_worker_incompatible` |
-| L’espace de noms a déjà 16 tâches de requête de lecture en attente ou en cours. | `429`, `query_task_queue_full` ; consultez l’[admission des files de tâches](../polyglot/task-queue-admission.md) |
+| Aucune place pour une autre requête de lecture ouverte ne s’est libérée avant le délai d’expiration. Un espace de noms en a 16 dans chaque processus Server. | `429`, `query_task_queue_full` ; consultez l’[admission des files de tâches](../polyglot/task-queue-admission.md) |
 | Aucun worker n’a réclamé la tâche, ou le worker n’a pas répondu, avant le délai d’expiration de la requête de lecture. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` ou `query_worker_timeout` |
 | Le gestionnaire a levé ou renvoyé une erreur. | `409`, la raison d’échec du worker, `query_rejected` par défaut, avec son message |
 
 Le délai d’expiration d’une requête de lecture est de `DW_QUERY_TASK_TIMEOUT`
-secondes. Par défaut, il vaut le délai d’interrogation des workers. Tant
+secondes, 45 par défaut. Il compte à partir de la requête, y compris l’attente
+d’un worker ou d’une place. Tant
 qu’aucun worker compatible n’est disponible, le Server continue de réessayer
 jusqu’au délai d’expiration avant de répondre `query_worker_unavailable`.
 Consultez

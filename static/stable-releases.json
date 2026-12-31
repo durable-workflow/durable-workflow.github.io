@@ -10,12 +10,12 @@
     "sdk-python": "2.71.0",
     "sdk-rust": "6.24.0",
     "sdk-typescript": "0.12.0",
-    "server": "3.83.0",
+    "server": "3.84.0",
     "waterline": "2.25.13",
     "workflow": "2.52.0"
   },
   "helm_chart": {
-    "app_version": "3.83.0",
+    "app_version": "3.84.0",
     "repository": "oci://ghcr.io/durable-workflow/charts/durable-workflow",
     "oci_manifest_digest": "sha256:9f2bdf2406766e582d401785352e35aff7f5a94a6887aa3da1b35f0417b09b07",
     "package_digest": "sha256:9d39fb593357bf89ffd1fe1a8d82463ba5dfef88f93ae3bd1455bceb21d3477b",

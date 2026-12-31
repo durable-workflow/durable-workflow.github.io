@@ -58,12 +58,13 @@ Der Server lehnt eine Abfrage ab oder lässt sie fehlschlagen, wenn:
 | Die Argumente nicht zu den deklarierten Parametern der Abfrage passen. | `422`, `invalid_query_arguments`, mit `validation_errors` |
 | Die Historienaufbewahrung die Historie des Laufs bereinigt hat. | `409`, `query_history_unavailable` |
 | Kein aktiver Worker der Task-Queue des Laufs Abfragen für diesen Workflow unterstützt. | `409`, `query_worker_unavailable` oder `query_worker_incompatible` |
-| Der Namespace bereits 16 ausstehende oder laufende Abfrage-Tasks hat. | `429`, `query_task_queue_full`; siehe [Task-Warteschlangenzulassung](../polyglot/task-queue-admission.md) |
+| Bis zum Abfrage-Timeout kein Platz für eine weitere offene Abfrage frei wird. Ein Namespace hat 16 davon in jedem Server-Prozess. | `429`, `query_task_queue_full`; siehe [Task-Warteschlangenzulassung](../polyglot/task-queue-admission.md) |
 | Vor dem Abfrage-Timeout kein Worker den Task übernommen oder der Worker nicht geantwortet hat. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` oder `query_worker_timeout` |
 | Der Handler eine Ausnahme geworfen oder einen Fehler zurückgegeben hat. | `409`, der Fehlergrund des Workers, standardmäßig `query_rejected`, mit seiner Meldung |
 
-Das Abfrage-Timeout beträgt `DW_QUERY_TASK_TIMEOUT` Sekunden. Standardmäßig
-entspricht es dem Poll-Timeout der Worker. Solange kein kompatibler Worker
+Das Abfrage-Timeout beträgt `DW_QUERY_TASK_TIMEOUT` Sekunden, standardmäßig 45.
+Es zählt ab der Anfrage, auch während sie auf einen Worker oder einen Platz
+wartet. Solange kein kompatibler Worker
 verfügbar ist, versucht der Server es bis zum Timeout erneut, bevor er mit
 `query_worker_unavailable` antwortet. Siehe
 [Worker-Protokoll und Abfragetransport](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).

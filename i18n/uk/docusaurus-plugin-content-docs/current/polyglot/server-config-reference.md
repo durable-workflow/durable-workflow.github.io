@@ -58,9 +58,10 @@ Server може не брати нову роботу, коли його схо�
 батьківських каталогів Server не перевіряє, тому монтуйте їх із місця, якому
 довіряєте.
 
-Кожен процес Server відкриває щонайбільше чотири з'єднання з базою даних. Для
-query tasks діє фіксована межа: 16 незавершених або орендованих tasks на
-namespace. Понад неї нові queries відхиляються з HTTP `429` і
+Кожен процес Server відкриває щонайбільше чотири з'єднання з базою даних. Namespace
+може мати одночасно не більше 16 відкритих queries у кожному процесі Server і 64 в
+усіх процесах разом. Наступний query чекає на своє місце. Якщо протягом
+`DW_QUERY_TASK_TIMEOUT` жодне не звільниться, він отримує HTTP `429` з
 `query_task_queue_full`. Щоб обмежити паралельність tasks, визначте кількість
 slots кожного SDK worker і кількість workers. Див.
 [Допуск черги завдань](/docs/polyglot/task-queue-admission).
@@ -176,13 +177,12 @@ execution](/docs/features/sticky-execution/).
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Стандартний розмір сторінки читання історії worker. Сторінка також закінчується на 8 MiB payload-ів, але завжди містить щонайменше одну подію. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Максимальний розмір сторінки читання історії worker. Кожна сторінка містить від 1 до 1000 подій. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Секунди очікування площиною керування синхронного результату validator update до acceptance. |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Секунди володіння lease task перевірки update, після яких інший worker з підтримкою validator може повторити спробу. |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Секунди очікування площиною керування відповіді worker на query task. |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Секунди від запиту query до відповіді, разом з очікуванням worker або місця. |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Timeout lease query tasks, переданих workers; щонайменше 1 секунда. Lease ніколи не триває довше за початковий дедлайн query. |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Мінімальний час у секундах, протягом якого Server зберігає рядки результатів query tasks. Він зберігає їх довше, якщо цього потребують timeout query та timeout lease. |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Максимальна кількість секунд, яку чекає кожен idle poll query task. |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | не задано | Обмеження утримуваних очікувань poll query tasks і перевірки updates на весь вузол, окреме від `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Незавершену query task poll усе одно отримує, перш ніж чекати. Якщо не задано, очікування не обмежені. |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Стандартний timeout lease workflow task у секундах. |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Секунди, протягом яких worker утримує workflow task або перевірку update. |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Стандартний timeout lease activity task, ціле число від 1 до 86400 секунд. З будь-яким іншим значенням Server не запускається. |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Секунди після heartbeat worker, коли реєстрація worker стає застарілою. |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Інтервал у секундах, оголошений SDK у підтвердженнях реєстрації та heartbeat worker. |

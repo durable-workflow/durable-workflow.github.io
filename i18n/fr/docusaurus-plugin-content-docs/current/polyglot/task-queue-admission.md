@@ -95,7 +95,7 @@ dw task-queue:describe payments
 | `saturated` | Tous les emplacements sont occupés | Démarrez plus de workers, ou donnez-leur plus d’emplacements |
 | `no_slots` | Les workers n’ont pas d’emplacements pour ce genre de tâche | Vérifiez les paramètres du worker |
 | `no_active_workers` | Aucun worker ne demande de tâches de cette file | Démarrez-en un, et comparez le nom de la file, l’espace de noms et l’adresse du Server |
-| `full` | 16 [requêtes de lecture](../features/queries.md) attendent. Les suivantes sont refusées avec `query_task_queue_full` | Envoyez moins de requêtes de lecture, ou démarrez plus de workers |
+| `full` | 16 [requêtes de lecture](../features/queries.md) sont ouvertes. Les suivantes attendent une place et reçoivent `query_task_queue_full` si aucune ne se libère à temps | Envoyez moins de requêtes de lecture, ou démarrez plus de workers |
 
 `dw debug workflow <workflow-id>` indique la file et le type qu’attend un
 workflow ouvert.

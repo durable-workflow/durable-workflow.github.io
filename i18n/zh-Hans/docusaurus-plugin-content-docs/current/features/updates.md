@@ -49,7 +49,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 已完成的更新以 `200` 应答并附带 `result`。已接受的更新，或者超时的 `completed` 等待，
 以 `202` 应答；之后可以用 `GET /api/workflows/{workflowId}/updates/{updateId}`
 读取结果，它接受同样的 `wait_for` 和 `wait_timeout_seconds` 查询参数。
-已失败的更新以 `422` 应答并附带失败消息。
+已失败的更新以 `422` 应答，并附带失败消息和 `failure_type` 中的失败类型。
 
 在以下情况下，Server 会拒绝更新：
 
@@ -389,7 +389,8 @@ TypeScript API 参考中的[`ctx.setUpdateHandler()`](https://typescript.durable
 | 没有 Worker 及时领取该任务，或 Worker 没有及时应答。 | `504`，`update_validation_task_not_claimed` 或 `update_validation_execution_timeout` |
 | 验证器因拒绝以外的原因失败。 | `409`，`update_validation_failed` |
 
-请使用相同的请求 ID 重试这些情况。被拒绝的更新会保留其请求 ID：以相同参数重试会返回
+请使用相同的请求 ID 重试这些情况。返回 `504` 之后，验证仍会继续，重试会得到它的应答，
+即使应答来得较晚。被拒绝的更新会保留其请求 ID：以相同参数重试会返回
 已记录的拒绝，而不会再次运行验证器。如需使用其他参数，请使用新的请求 ID。
 
 可编写验证器的 SDK：<SdkSupport feature="update_validators" />。
