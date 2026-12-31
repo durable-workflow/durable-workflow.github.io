@@ -65,7 +65,7 @@
     "tinypool": "2.1.2",
     "uuid": "11.1.1",
     "webpack-bundle-analyzer": {
-      "ws": "7.5.15"
+      "ws": "7.5.16"
     },
     "webpack-dev-server": {
       "ws": "8.23.4"
