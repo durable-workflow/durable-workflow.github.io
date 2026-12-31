@@ -45,9 +45,8 @@ chaque sorte a un effet différent sur l’exécution :
 | Un worker est perdu pendant qu’il exécute une activité | La même chose que pour une tentative échouée, avec `failure_reason: lease_expired` | Aucun s’il reste des tentatives. Sinon, le code de workflow reçoit l’échec. |
 | Le code de workflow lève ou renvoie une erreur qu’il ne traite pas | `WorkflowFailed` | L’exécution se clôt en `failed`. |
 | Un worker ne peut pas exécuter la tâche de workflow, par exemple parce que le code ne correspond plus à l’historique | Une tâche de workflow échouée, souvent marquée `replay_blocked` | L’exécution reste ouverte. Le Server réessaie de lui-même : [déployez un code capable de la rejouer](./features/versioning.md#blocked-run). |
-| Le code du workflow demande quelque chose qui n’est jamais valide, comme une limite de temps de 0 | Une tâche de workflow échouée, marquée `replay_blocked` | L’exécution reste ouverte et [dit ce qui ne va pas](./monitoring.md#invalid-step). Corrigez le code, et elle continue. |
+| Le code du workflow demande quelque chose qui n’est jamais valide, comme une limite de temps de 0, ou plus que ce qu’une [limite structurelle](./constraints/structural-limits.md#failure-taxonomy) permet | Une tâche de workflow échouée, marquée `replay_blocked` | L’exécution reste ouverte et [dit ce qui ne va pas](./monitoring.md#invalid-step). Corrigez le code, et elle continue. |
 | L’échéance globale ou l’échéance d’exécution est dépassée | `WorkflowTimedOut` avec le `timeout_kind` `execution_timeout` ou `run_timeout` | L’exécution se clôt en `failed` avec `closed_reason: timed_out`. |
-| Une limite structurelle arrête l’exécution | `WorkflowFailed` avec un échec de limite structurelle | L’exécution se clôt en `failed`. |
 
 Une exécution échouée ne se rouvre jamais et le Server ne relance jamais de
 lui-même un workflow entier. Pour poursuivre le travail, faites un
@@ -296,8 +295,8 @@ qui attend encore une activité relançable :
 
 Pour une exécution échouée et clôturée, conservez son historique et
 rapprochez ses effets externes avant de décider de la suite. Utilisez le
-[redrive](#redrive) quand un échec d’activité non intercepté ou une limite
-structurelle a mis fin à l’exécution et que la définition du workflow n’a
+[redrive](#redrive) quand un échec d’activité non intercepté a mis fin à
+l’exécution et que la définition du workflow n’a
 pas changé ; sinon, démarrez un nouveau workflow.
 
 ## Réparation {#repair}
@@ -400,8 +399,6 @@ Le successeur rejoue le code de workflow depuis le début :
 - Si l’échec ou l’expiration d’une activité a mis fin à l’exécution, cette
   activité est planifiée à nouveau comme une nouvelle exécution d’activité,
   avec de nouvelles tentatives selon la politique de relance du workflow.
-- Si une limite structurelle a mis fin à l’exécution, le successeur reprend
-  à l’étape que le code de workflow n’a jamais atteinte.
 - Les mémos et les attributs de recherche passent au successeur, qu’ils aient
   été définis au démarrage de l’exécution ou écrits par le code de workflow
   avant l’étape échouée.
@@ -551,7 +548,7 @@ Le Server accepte un redrive quand toutes ces conditions sont vraies :
 - l’exécution est l’exécution courante de l’instance et son statut est
   `failed` ;
 - un échec ou une expiration d’activité que le code de workflow n’a pas
-  intercepté, ou une limite structurelle, a mis fin à l’exécution. Un échec du
+  intercepté a mis fin à l’exécution. Un échec du
   code de workflow ou un dépassement du délai d’expiration du workflow est
   refusé ;
 - le successeur peut rejouer chaque étape antérieure à l’étape échouée à partir

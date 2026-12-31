@@ -111,13 +111,15 @@ Server 会以 `422`、`reason: "structural_limit_exceeded"`、`limit_kind`、
 无效的值会以 `422` 被拒绝，并附带出错的字段。
 参见[搜索属性](../features/search-attributes.md)。
 
-## 运行如何因限制而失败 {#failure-taxonomy}
+## 达到限制时运行会怎样 {#failure-taxonomy}
 
-Server 拒绝的是请求或完成；它本身不会让运行失败。当某个拒绝会在每次重放时重复发生时，
-PHP、Python 和 Rust SDK 会让运行失败一次，方式是发出一个 `fail_workflow` 命令，
-其消息以 `Structural limit exceeded:` 开头。Server 会以
-`failure_category = structural_limit` 记录这次失败。超过负载限制的活动结果
-会被记录为带有相同类别的活动失败，工作流会像接收任何其他活动失败一样接收它。
+运行保持打开。如果 Server 因某个限制而拒绝工作流任务的步骤，Worker 会把该任务报告为失败，
+并说明是哪个限制以及任务需要多少。Server 会自行重试，
+[运行会说明哪里有问题](../monitoring.md#invalid-step)。每次尝试需要的量都相同，因此请更正工作流代码，
+例如使用更小的批次。之后运行会从当前位置继续。
+
+超过负载限制的活动结果则不同：它会让该活动以 `failure_category = structural_limit` 失败，
+工作流会像接收任何其他活动失败一样接收它。
 
 ## Server 请求边界限制 {#server-request-boundary-limits}
 
@@ -135,5 +137,5 @@ PHP、Python 和 Rust SDK 会让运行失败一次，方式是发出一个 `fail
 Server 会以 `limits.max_workflow_task_completion_bytes` 公布确切值。
 更大的完成会在记录任何内容之前以 `413` 和
 `limit_kind: "workflow_task_completion_bytes"` 被拒绝。每个命令的参数仍须满足单个负载的限制。
-各 SDK 的处理方式参见
+如何保持在限制之内，参见
 [工作流任务完成大小](../polyglot/server-config-reference.md#workflow-task-completion-size)。

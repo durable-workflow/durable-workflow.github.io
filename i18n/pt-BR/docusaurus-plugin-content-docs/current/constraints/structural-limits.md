@@ -139,16 +139,18 @@ Um início ou um comando `upsert_search_attributes` é verificado antes que
 qualquer coisa seja gravada, e um valor inválido é recusado com `422` e os
 campos que falharam. Consulte [Atributos de busca](../features/search-attributes.md).
 
-## Como uma execução falha em um limite {#failure-taxonomy}
+## O que acontece com uma execução em um limite {#failure-taxonomy}
 
-O Server recusa a requisição ou a conclusão; ele não faz a execução falhar
-por conta própria. Quando uma recusa se repetiria em todo replay, os SDKs de
-PHP, Python e Rust fazem a execução falhar uma vez, com um comando
-`fail_workflow` cuja mensagem começa com `Structural limit exceeded:`. O
-Server registra essa falha com `failure_category = structural_limit`. Um
-resultado de atividade acima do limite de payload é registrado como uma
-falha de atividade com a mesma categoria, e o workflow a recebe como
-qualquer outra falha de atividade.
+A execução continua aberta. Se o Server recusa os passos de uma tarefa de workflow por causa
+de um limite, o worker informa a tarefa como falha, com o limite e o que a tarefa
+precisava. O Server tenta de novo sozinho, e
+[a execução diz o que está errado](../monitoring.md#invalid-step). Cada tentativa precisa do
+mesmo tanto, então corrija o código do workflow, por exemplo com lotes menores. A execução
+então continua de onde está.
+
+Um resultado de atividade acima do limite de payload é diferente: ele faz a atividade falhar
+com `failure_category = structural_limit`, e o workflow o recebe como qualquer outra falha
+de atividade.
 
 ## Limites na fronteira de requisição do Server {#server-request-boundary-limits}
 
@@ -170,4 +172,4 @@ recusada com `413` e `limit_kind: "workflow_task_completion_bytes"` antes
 que qualquer coisa seja registrada. Os argumentos de cada comando ainda
 precisam respeitar o limite por payload. Consulte
 [Tamanho da conclusão de tarefa de workflow](../polyglot/server-config-reference.md#workflow-task-completion-size)
-para o tratamento de cada SDK.
+para saber como ficar dentro do limite.

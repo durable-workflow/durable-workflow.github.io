@@ -135,15 +135,18 @@ Search attributes мають фіксовані обмеження: щонайб
 буде записано, а недійсне значення відхиляється з `422` і полями, що не
 пройшли перевірку. Див. [Search attributes](../features/search-attributes.md).
 
-## Як запуск завершується невдачею через обмеження {#failure-taxonomy}
+## Що стається із запуском на межі {#failure-taxonomy}
 
-Server відхиляє запит або завершення; сам він не завершує запуск невдачею.
-Там, де відмова повторювалася б на кожному replay, SDK для PHP, Python і Rust
-один раз завершують запуск невдачею командою `fail_workflow`, повідомлення
-якої починається з `Structural limit exceeded:`. Server записує цю невдачу з
-`failure_category = structural_limit`. Результат activity, що перевищує
-обмеження payload, записується як невдача activity з тією самою категорією, і
-workflow отримує її як будь-яку іншу невдачу activity.
+Запуск залишається відкритим. Якщо Server відхиляє кроки workflow task через обмеження,
+worker повідомляє, що task завершився невдачею, і називає обмеження та те, скільки
+потребував task. Server пробує знову сам, а
+[запуск показує, що не так](../monitoring.md#invalid-step). Кожна спроба потребує стільки ж,
+тож виправте код workflow, наприклад зменшіть пакети. Тоді запуск продовжиться з того місця,
+де він є.
+
+З результатом activity, що перевищує обмеження payload, інакше: activity завершується
+невдачею з `failure_category = structural_limit`, і workflow отримує її як будь-яку іншу
+невдачу activity.
 
 ## Обмеження на межі запиту Server {#server-request-boundary-limits}
 
@@ -163,5 +166,5 @@ Server також обмежує кожен HTTP-запит ще до будь-�
 `limits.max_workflow_task_completion_bytes`. Більше завершення відхиляється з
 `413` і `limit_kind: "workflow_task_completion_bytes"` ще до того, як щось
 буде записано. Аргументи кожної команди однаково мають відповідати обмеженню
-на один payload. Як це обробляє кожен SDK, див. у розділі
+на один payload. Як не перевищити цю межу, див. у розділі
 [Розмір завершення workflow task](../polyglot/server-config-reference.md#workflow-task-completion-size).

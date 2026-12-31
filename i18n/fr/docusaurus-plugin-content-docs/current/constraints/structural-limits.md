@@ -138,16 +138,18 @@ Un démarrage ou une commande `upsert_search_attributes` est vérifié avant
 toute écriture, et une valeur invalide est refusée avec `422` et les champs en
 erreur. Consultez [Attributs de recherche](../features/search-attributes.md).
 
-## Comment une exécution échoue sur une limite {#failure-taxonomy}
+## Ce qui arrive à une exécution à une limite {#failure-taxonomy}
 
-Le Server refuse la requête ou la complétion ; il ne fait pas échouer
-l’exécution de lui-même. Là où un refus se répéterait à chaque relecture, les
-SDK PHP, Python et Rust font échouer l’exécution une fois, avec une commande
-`fail_workflow` dont le message commence par `Structural limit exceeded:`. Le
-Server enregistre cet échec avec `failure_category = structural_limit`. Un
-résultat d’activité qui dépasse la limite de charge utile est enregistré comme
-un échec d’activité de même catégorie, et le workflow le reçoit comme
-n’importe quel autre échec d’activité.
+L’exécution reste ouverte. Si le Server refuse les étapes d’une tâche de workflow à cause
+d’une limite, le worker signale la tâche comme échouée, avec la limite et ce dont la tâche
+avait besoin. Le Server réessaie de lui-même, et
+[l’exécution dit ce qui ne va pas](../monitoring.md#invalid-step). Chaque essai a besoin
+d’autant : corrigez donc le code du workflow, par exemple avec des lots plus petits.
+L’exécution continue alors de là où elle en est.
+
+Un résultat d’activité qui dépasse la limite de charge utile est un cas différent : il fait
+échouer l’activité avec `failure_category = structural_limit`, et le workflow le reçoit
+comme n’importe quel autre échec d’activité.
 
 ## Limites à la frontière des requêtes du Server {#server-request-boundary-limits}
 
@@ -169,4 +171,4 @@ grande est refusée avec `413` et `limit_kind: "workflow_task_completion_bytes"`
 avant tout enregistrement. Les arguments de chaque commande doivent toujours
 respecter la limite par charge utile. Consultez
 [Taille de complétion d’une tâche de workflow](../polyglot/server-config-reference.md#workflow-task-completion-size)
-pour le traitement propre à chaque SDK.
+pour savoir comment rester sous la limite.

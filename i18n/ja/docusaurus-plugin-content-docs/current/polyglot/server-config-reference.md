@@ -209,7 +209,7 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 
 この予算は、クラスター情報の `limits.max_workflow_task_completion_bytes` で確認できます。エンベロープとメタデータを含む、エンコード済みのリクエスト本文全体が対象です。自分で計算せず、この値を使ってください。
 
-それより大きい完了は、何も記録される前に `413 payload_too_large` と `limit_kind: workflow_task_completion_bytes` で拒否されます。タスクをリプレイしても同じコマンドが生成されるため、完了を再送しても同じ拒否になります。PHP、Python、Rust の Worker は再送しません。`Structural limit exceeded: workflow_task_completion_bytes:` で始まり両方のサイズを示すメッセージで実行を一度だけ失敗させ、Server はその失敗を `failure_category = structural_limit` として記録します。
+それより大きい完了は、何も記録される前に `413 payload_too_large` と `limit_kind: workflow_task_completion_bytes` で拒否されます。Worker は再送しません。両方のサイズを示してワークフロータスクを失敗として報告し、コードが修正されるまで実行は開いたままです。[制限に達した実行はどうなるか](../constraints/structural-limits.md#failure-taxonomy)を参照してください。
 
 完了を上限内に収めるには：
 

@@ -45,9 +45,8 @@ efeito diferente sobre a execução:
 | Um worker se perde enquanto executa uma atividade | O mesmo que uma tentativa com falha, com `failure_reason: lease_expired` | Nenhum, se restarem tentativas. Caso contrário, o código de workflow recebe a falha. |
 | O código de workflow lança ou devolve um erro que não trata | `WorkflowFailed` | A execução é fechada como `failed`. |
 | Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. O Server tenta de novo sozinho, então [implante um código que consiga fazer o replay dela](./features/versioning.md#blocked-run). |
-| O código do workflow pede algo que nunca é válido, como um limite de tempo de 0 | Uma tarefa de workflow com falha, marcada como `replay_blocked` | A execução continua aberta e [diz o que está errado](./monitoring.md#invalid-step). Corrija o código, e ela continua. |
+| O código do workflow pede algo que nunca é válido, como um limite de tempo de 0, ou mais do que um [limite estrutural](./constraints/structural-limits.md#failure-taxonomy) permite | Uma tarefa de workflow com falha, marcada como `replay_blocked` | A execução continua aberta e [diz o que está errado](./monitoring.md#invalid-step). Corrija o código, e ela continua. |
 | O prazo da execução completa ou de cada execução passa | `WorkflowTimedOut` com `timeout_kind` `execution_timeout` ou `run_timeout` | A execução é fechada como `failed` com `closed_reason: timed_out`. |
-| Um limite estrutural interrompe a execução | `WorkflowFailed` com uma falha de limite estrutural | A execução é fechada como `failed`. |
 
 Uma execução com falha nunca é reaberta, e o Server nunca faz por conta
 própria a retentativa de um workflow inteiro. Para continuar o trabalho, faça
@@ -293,8 +292,7 @@ espera uma atividade que admite retentativa:
 
 Para uma execução fechada com falha, guarde seu histórico e reconcilie seus
 efeitos externos antes de decidir o que fazer. Use o [redrive](#redrive)
-quando uma falha de atividade não capturada ou um limite estrutural encerrou
-a execução e a definição do workflow não mudou; caso contrário, inicie um
+quando uma falha de atividade não capturada encerrou a execução e a definição do workflow não mudou; caso contrário, inicie um
 novo workflow.
 
 ## Reparo {#repair}
@@ -392,8 +390,6 @@ A sucessora faz o replay do código de workflow desde o início:
 - Se a falha ou o timeout de uma atividade encerrou a execução, essa atividade
   é agendada de novo como uma nova execução de atividade, com tentativas novas
   sob a política de retentativa do workflow.
-- Se um limite estrutural encerrou a execução, a sucessora é retomada na
-  etapa que o código de workflow nunca alcançou.
 - Os memos e os atributos de busca passam para a sucessora, tanto os definidos
   quando a execução começou quanto os que o código de workflow gravou antes da
   etapa com falha.
@@ -541,8 +537,8 @@ inicie um novo workflow com o código corrigido.
 O Server aceita um redrive quando todas estas condições são verdadeiras:
 
 - a execução é a execução atual da instância e seu status é `failed`;
-- uma falha ou um timeout de atividade que o código de workflow não capturou,
-  ou um limite estrutural, encerrou a execução. Uma falha do código de workflow
+- uma falha ou um timeout de atividade que o código de workflow não capturou
+  encerrou a execução. Uma falha do código de workflow
   ou um timeout de workflow é recusado;
 - a sucessora consegue fazer o replay de toda etapa anterior à etapa com falha
   a partir do registro dela: uma atividade, uma atividade local ou um workflow

@@ -119,14 +119,16 @@ keyword と keyword-list の値は最大 255 文字、合計で 65,536 バイト
 開始または `upsert_search_attributes` コマンドは、何かを書き込む前に確認され、不正な値は `422` と
 不正なフィールドで拒否されます。[検索属性](../features/search-attributes.md)を参照してください。
 
-## 制限によって実行が失敗する仕組み {#failure-taxonomy}
+## 制限に達した実行はどうなるか {#failure-taxonomy}
 
-Server はリクエストや完了を拒否しますが、それ自体で実行を失敗させることはありません。拒否が
-リプレイのたびに繰り返される場合、PHP、Python、Rust の SDK は、メッセージが
-`Structural limit exceeded:` で始まる `fail_workflow` コマンドで実行を一度だけ失敗させます。
-Server はその失敗を `failure_category = structural_limit` で記録します。ペイロードの上限を
-超えるアクティビティの結果は、同じカテゴリのアクティビティの失敗として記録され、ワークフローは
-それを他のアクティビティの失敗と同じように受け取ります。
+実行は開いたままです。制限のために Server がワークフロータスクのステップを拒否すると、Worker は
+タスクを失敗として報告し、その制限とタスクが必要とした量を示します。Server は自動的に再試行し、
+[実行は何が問題かを示します](../monitoring.md#invalid-step)。どの試行も同じ量を必要とするので、
+たとえばバッチを小さくするなど、ワークフローのコードを修正してください。実行はその時点から続きます。
+
+ペイロードの上限を超えるアクティビティの結果は異なります。そのアクティビティは
+`failure_category = structural_limit` で失敗し、ワークフローはそれを他のアクティビティの失敗と
+同じように受け取ります。
 
 ## Server のリクエスト境界の制限 {#server-request-boundary-limits}
 
@@ -144,7 +146,7 @@ Server は、上記のどの確認よりも前に、各 HTTP リクエストに�
 ワークフロータスクの完了は `DW_MAX_PAYLOAD_BYTES` の 16 倍、既定では 32 MiB まで許され、
 Server は正確な値を `limits.max_workflow_task_completion_bytes` として広告します。それより大きな
 完了は、何かが記録される前に `413` と `limit_kind: "workflow_task_completion_bytes"` で拒否
-されます。各コマンドの引数は、引き続きペイロードごとの上限を満たす必要があります。各 SDK での
-扱いについては
+されます。各コマンドの引数は、引き続きペイロードごとの上限を満たす必要があります。上限内に
+収める方法については
 [ワークフロータスクの完了サイズ](../polyglot/server-config-reference.md#workflow-task-completion-size)を
 参照してください。

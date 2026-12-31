@@ -46,9 +46,8 @@ distinto sobre el run:
 | Se pierde un worker mientras ejecuta una actividad | Lo mismo que un intento fallido, con `failure_reason: lease_expired` | Ninguno si quedan intentos. Si no, el código de workflow recibe el fallo. |
 | El código de workflow lanza o devuelve un error que no maneja | `WorkflowFailed` | El run se cierra como `failed`. |
 | Un worker no puede ejecutar la tarea de workflow, por ejemplo porque el código ya no coincide con el historial | Una tarea de workflow fallida, a menudo marcada como `replay_blocked` | El run sigue abierto. El Server lo vuelve a intentar por sí solo, así que [despliega código que pueda hacer su replay](./features/versioning.md#blocked-run). |
-| El código del workflow pide algo que nunca es válido, como un límite de tiempo de 0 | Una tarea de workflow fallida, marcada como `replay_blocked` | El run sigue abierto y [dice qué está mal](./monitoring.md#invalid-step). Corrige el código y continúa. |
+| El código del workflow pide algo que nunca es válido, como un límite de tiempo de 0, o más de lo que permite un [límite estructural](./constraints/structural-limits.md#failure-taxonomy) | Una tarea de workflow fallida, marcada como `replay_blocked` | El run sigue abierto y [dice qué está mal](./monitoring.md#invalid-step). Corrige el código y continúa. |
 | Vence el plazo de ejecución o de run | `WorkflowTimedOut` con `timeout_kind` `execution_timeout` o `run_timeout` | El run se cierra como `failed` con `closed_reason: timed_out`. |
-| Un límite estructural detiene el run | `WorkflowFailed` con un fallo de límite estructural | El run se cierra como `failed`. |
 
 Un run fallido nunca se reabre y el Server nunca reintenta por su cuenta un
 workflow completo. Para continuar el trabajo, haz [redrive](#redrive) del run
@@ -291,7 +290,7 @@ reintentable:
 
 Para un run fallido y cerrado, conserva su historial y concilia sus efectos
 externos antes de decidir qué hacer. Usa [redrive](#redrive) cuando un fallo de
-actividad no capturado o un límite estructural terminó el run y la definición
+actividad no capturado terminó el run y la definición
 del workflow no ha cambiado; en caso contrario, inicia un workflow nuevo.
 
 ## Repair {#repair}
@@ -388,8 +387,6 @@ El sucesor reproduce con replay el código de workflow desde el principio:
 - Si el fallo o el timeout de una actividad terminó el run, esa actividad se
   programa de nuevo como una nueva ejecución de actividad, con intentos nuevos
   según la política de reintentos del workflow.
-- Si un límite estructural terminó el run, el sucesor se reanuda en el paso al
-  que el código de workflow nunca llegó.
 - Los memos y los atributos de búsqueda se trasladan, tanto los fijados al
   iniciarse el run como los que el código de workflow escribió antes del paso
   fallido.
@@ -535,8 +532,8 @@ inicia un workflow nuevo con el código corregido.
 El Server acepta un redrive cuando se cumplen todas estas condiciones:
 
 - el run es el run actual de la instancia y su estado es `failed`;
-- un fallo o un timeout de actividad que el código de workflow no capturó, o un
-  límite estructural, terminó el run. Un fallo del código de workflow o un
+- un fallo o un timeout de actividad que el código de workflow no capturó
+  terminó el run. Un fallo del código de workflow o un
   timeout de workflow se rechazan;
 - el sucesor puede reproducir cada paso anterior al paso fallido a partir de su
   registro: una actividad, una actividad local o un workflow hijo completados,

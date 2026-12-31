@@ -216,7 +216,7 @@ Uma requisição que conclui uma tarefa de workflow com comandos (`POST /api/wor
 
 As informações do cluster trazem esse orçamento em `limits.max_workflow_task_completion_bytes`. Ele conta o corpo codificado inteiro da requisição, incluindo envelopes e metadados. Use esse valor em vez de calculá-lo.
 
-Uma conclusão maior é recusada com `413 payload_too_large` e `limit_kind: workflow_task_completion_bytes` antes que algo seja registrado. Reexecutar a tarefa produz os mesmos comandos, então reenviar a conclusão recebe a mesma recusa. Os workers PHP, Python e Rust não a reenviam: eles fazem a execução falhar uma única vez, com uma mensagem que começa com `Structural limit exceeded: workflow_task_completion_bytes:` e informa os dois tamanhos, e o Server registra a falha com `failure_category = structural_limit`.
+Uma conclusão maior é recusada com `413 payload_too_large` e `limit_kind: workflow_task_completion_bytes` antes que algo seja registrado. O worker não a reenvia: ele informa a tarefa de workflow como falha, com os dois tamanhos, e a execução continua aberta até que seu código seja corrigido. Consulte [O que acontece com uma execução em um limite](../constraints/structural-limits.md#failure-taxonomy).
 
 Para manter uma conclusão dentro do limite:
 
