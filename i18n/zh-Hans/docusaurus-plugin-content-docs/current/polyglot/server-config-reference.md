@@ -36,7 +36,7 @@ Server 读取 `DW_INVOCABLE_CARRIERS_PATH`，即 `durable-workflow.invocable-car
 
 文件必须属于 root 或运行 Server 的用户。属于其他用户时，Server 会返回 `storage_admission_unavailable`。Server 不检查上级目录的属主，因此请从你信任的位置挂载这些目录。
 
-每个 Server 进程最多打开四个数据库连接。查询任务有固定上限：每个命名空间最多 16 个待处理或已租用的任务，超出后新查询会以 HTTP `429` 和 `query_task_queue_full` 被拒绝。要限制任务并发，请调整每个 SDK Worker 的执行槽数量和 Worker 数量。参见[任务队列准入](/docs/polyglot/task-queue-admission)。
+每个 Server 进程最多打开四个数据库连接。每个命名空间在每个 Server 进程中最多同时打开 16 个查询，所有进程合计最多 64 个。下一个查询会等待名额。如果在 `DW_QUERY_TASK_TIMEOUT` 内没有空出名额，它会收到 HTTP `429` 和 `query_task_queue_full`。要限制任务并发，请调整每个 SDK Worker 的执行槽数量和 Worker 数量。参见[任务队列准入](/docs/polyglot/task-queue-admission)。
 
 Server 还会读取以下设置：
 
@@ -113,13 +113,12 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 中的设置参
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker 读取历史时的默认分页大小。负载达到 8 MiB 时，一页也会结束，但每页至少包含一个事件。 |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Worker 读取历史时允许的最大分页大小。每页包含 1 到 1000 个事件。 |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | 控制平面等待接受前同步更新验证器结果的秒数。 |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | 更新验证任务租约保持归属的秒数，之后替代的具备验证能力的 Worker 可重试。 |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | 控制平面等待 Worker 查询任务响应的秒数。 |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | 从查询请求到应答的秒数，包括等待 Worker 或名额的时间。 |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | 分配给 Worker 的查询任务租约超时，至少 1 秒。租约不会超过原始查询的截止时间。 |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Server 保留查询任务结果行的最短时间，单位为秒。如果查询超时和租约超时需要，会保留更久。 |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | 每个空闲的查询任务 Worker 轮询等待的最大秒数。 |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未设置 | 整个节点上保持等待的查询任务和更新验证轮询上限，与 `DW_WORKER_LONG_POLL_MAX_CONCURRENT` 分开计算。轮询进入等待之前，仍会先领取待处理的查询任务。未设置时，等待数量不受限制。 |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | 工作流任务的默认租约超时，单位为秒。 |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Worker 持有工作流任务或更新验证的秒数。 |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | 活动任务的默认租约超时，为 1 到 86400 秒之间的整数。其他任何值都会导致拒绝启动。 |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Worker 心跳后，其注册被视为过期所需的秒数。 |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Worker 注册及心跳确认中向 SDK 通告的心跳间隔，单位为秒。 |

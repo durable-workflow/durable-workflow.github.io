@@ -36,7 +36,7 @@ Um arquivo ausente, inválido ou antigo conta como `fenced`, com o motivo `stora
 
 O arquivo deve pertencer a root ou ao usuário com que o Server é executado. Com outro proprietário, o Server responde `storage_admission_unavailable`. O Server não verifica os proprietários dos diretórios pais, portanto monte-os a partir de um local em que você confia.
 
-Cada processo do Server abre no máximo quatro conexões de banco de dados. As tarefas de consulta têm um limite fixo de 16 tarefas pendentes ou com lease por namespace. Acima dele, novas consultas são recusadas com HTTP `429` e `query_task_queue_full`. Para limitar a concorrência de tarefas, dimensione os slots de cada worker do SDK e o número de workers. Consulte [Admissão de filas de tarefas](/docs/polyglot/task-queue-admission).
+Cada processo do Server abre no máximo quatro conexões de banco de dados. Um namespace tem no máximo 16 consultas abertas ao mesmo tempo em cada processo do Server, e 64 em todos os processos juntos. A próxima espera o seu lugar. Se nenhum ficar livre dentro de `DW_QUERY_TASK_TIMEOUT`, ela recebe HTTP `429` com `query_task_queue_full`. Para limitar a concorrência de tarefas, dimensione os slots de cada worker do SDK e o número de workers. Consulte [Admissão de filas de tarefas](/docs/polyglot/task-queue-admission).
 
 O Server também lê estas configurações:
 
@@ -113,13 +113,12 @@ A execução sticky não tem variáveis de ambiente próprias na imagem do Serve
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamanho de página padrão para leituras de histórico dos workers. Uma página também termina em 8 MiB de payloads, mas sempre contém pelo menos um evento. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Tamanho máximo de página respeitado nas leituras de histórico dos workers. Cada página contém de 1 a 1000 eventos. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Segundos que o plano de controle espera pelo resultado de um validador síncrono antes de aceitar uma atualização. |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Segundos durante os quais um validador mantém o lease de uma tarefa antes que um worker substituto com capacidade de validação possa tentar novamente. |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Segundos que o plano de controle espera pela resposta do worker a uma tarefa de consulta. |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Segundos entre a requisição de uma consulta e a resposta, incluindo a espera por um worker ou por um lugar. |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Prazo do lease das tarefas de consulta entregues aos workers; no mínimo 1 segundo. Um lease nunca dura mais que o prazo original da consulta. |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Tempo mínimo, em segundos, durante o qual o Server mantém as linhas de resultados de consultas. Ele as mantém por mais tempo quando o timeout da consulta e o do lease exigem. |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Máximo de segundos que cada polling de consultas ocioso espera. |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | não definido | Limite, para todo o nó, das esperas de polls de tarefas de consulta e de validação de atualizações, separado de `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Uma tarefa de consulta pendente ainda é obtida antes de o poll começar a esperar. Se não for definido, as esperas não têm limite. |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Prazo padrão do lease de uma tarefa de workflow, em segundos. |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Segundos durante os quais um worker mantém uma tarefa de workflow ou a validação de uma atualização. |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Prazo padrão do lease de uma tarefa de atividade, um inteiro de 1 a 86400 segundos. Qualquer outro valor impede a inicialização. |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Segundos após o heartbeat de um worker até considerar seu registro obsoleto. |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Cadência em segundos anunciada aos SDKs nas confirmações de registro e heartbeat do worker. |

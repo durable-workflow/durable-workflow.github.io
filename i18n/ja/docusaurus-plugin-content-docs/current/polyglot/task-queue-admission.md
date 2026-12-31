@@ -71,7 +71,7 @@ dw task-queue:describe payments
 | `saturated` | すべてのスロットが使用中です | Worker を増やすか、スロットを増やします |
 | `no_slots` | この種類のタスク用のスロットが Worker にありません | Worker の設定を確認します |
 | `no_active_workers` | このキューのタスクを求める Worker がありません | Worker を起動し、キューの名前、名前空間、Server のアドレスを見比べます |
-| `full` | 16 件の[クエリ](../features/queries.md)が待っています。それ以上は `query_task_queue_full` で拒否されます | クエリを減らすか、Worker を増やします |
+| `full` | 16 件の[クエリ](../features/queries.md)が開いています。それ以上は空きを待ち、時間内に空かなければ `query_task_queue_full` が返ります | クエリを減らすか、Worker を増やします |
 
 `dw debug workflow <workflow-id>` は、開いているワークフローがどのキューとどの型を待っているかを示します。
 

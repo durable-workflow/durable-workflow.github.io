@@ -55,7 +55,7 @@ The response has `update_status` `accepted`, `completed`, `failed` or
 or a `completed` wait that timed out, answers `202`; read the outcome later
 with `GET /api/workflows/{workflowId}/updates/{updateId}`, which takes the same
 `wait_for` and `wait_timeout_seconds` query parameters. A failed update answers
-`422` with the failure message.
+`422` with the failure message and its type in `failure_type`.
 
 The Server refuses an update when:
 
@@ -411,9 +411,10 @@ When no validation answer arrives, nothing is admitted:
 | No worker claimed the task, or the worker didn't answer, in time. | `504`, `update_validation_task_not_claimed` or `update_validation_execution_timeout` |
 | The validator failed for a reason other than a refusal. | `409`, `update_validation_failed` |
 
-Retry these with the same request ID. A rejected update keeps its request ID: a
-retry with the same arguments returns the recorded rejection without running the
-validator again. For other arguments, use a new request ID.
+Retry these with the same request ID. After a `504` the validation goes on, and
+the retry gets its answer, also one that came late. A rejected update keeps its
+request ID: a retry with the same arguments returns the recorded rejection
+without running the validator again. For other arguments, use a new request ID.
 
 SDKs that author validators: <SdkSupport feature="update_validators" />.
 

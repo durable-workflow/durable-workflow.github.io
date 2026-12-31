@@ -36,7 +36,7 @@ Eine fehlende, ungültige oder zu alte Datei zählt als `fenced`, mit dem Grund 
 
 Die Datei muss root oder dem Benutzer gehören, unter dem der Server läuft. Bei einem anderen Eigentümer antwortet der Server mit `storage_admission_unavailable`. Die Eigentümer der übergeordneten Verzeichnisse prüft der Server nicht. Binden Sie sie deshalb von einem Ort ein, dem Sie vertrauen.
 
-Jeder Server-Prozess öffnet höchstens vier Datenbankverbindungen. Abfrageaufgaben haben eine feste Grenze von 16 ausstehenden oder geleasten Aufgaben pro Namespace. Darüber hinaus werden neue Abfragen mit HTTP `429` und `query_task_queue_full` abgelehnt. Um die Task-Nebenläufigkeit zu begrenzen, dimensionieren Sie die Slots jedes SDK-Workers und die Anzahl der Worker. Siehe [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission).
+Jeder Server-Prozess öffnet höchstens vier Datenbankverbindungen. Ein Namespace hat in jedem Server-Prozess höchstens 16 offene Abfragen zugleich und in allen Prozessen zusammen 64. Die nächste wartet auf ihren Platz. Wird innerhalb von `DW_QUERY_TASK_TIMEOUT` keiner frei, bekommt sie HTTP `429` mit `query_task_queue_full`. Um die Task-Nebenläufigkeit zu begrenzen, dimensionieren Sie die Slots jedes SDK-Workers und die Anzahl der Worker. Siehe [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission).
 
 Der Server liest außerdem diese Einstellungen:
 
@@ -113,13 +113,12 @@ Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Die Einst
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Standardseitengröße für Historienlesezugriffe der Worker. Eine Seite endet auch bei 8 MiB an Payloads, enthält aber immer mindestens ein Ereignis. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Maximal berücksichtigte Seitengröße für Historienlesezugriffe der Worker. Jede Seite enthält 1 bis 1000 Ereignisse. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Sekunden, die die Steuerung auf das Ergebnis einer synchronen Update-Validierung vor der Annahme wartet. |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Sekunden, die eine Update-Validierungsaufgabe geleast bleibt, bevor ein anderer validierungsfähiger Worker sie erneut versuchen darf. |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Sekunden, die die Steuerung auf die Antwort des Workers auf eine Abfrage wartet. |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Sekunden von der Anfrage bis zur Antwort auf eine Abfrage, einschließlich des Wartens auf einen Worker oder einen Platz. |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Lease-Zeitlimit für Abfrageaufgaben an Worker, mindestens 1 Sekunde. Eine Lease überdauert nie die ursprüngliche Frist der Abfrage. |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Mindestdauer in Sekunden, für die der Server die Ergebniszeilen von Abfrageaufgaben aufbewahrt. Er behält sie länger, wenn Abfrage- und Lease-Zeitlimit das erfordern. |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Maximale Wartezeit eines untätigen Worker-Polls für Abfrageaufgaben in Sekunden. |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | nicht gesetzt | Knotenweite Grenze für gehaltene Polls für Abfrageaufgaben und Update-Validierung, getrennt von `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Eine ausstehende Abfrageaufgabe wird weiterhin übernommen, bevor ein Poll wartet. Ohne Wert ist das Warten unbegrenzt. |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Standard-Lease-Zeitlimit einer Workflow-Aufgabe in Sekunden. |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Sekunden, die ein Worker eine Workflow-Aufgabe oder eine Update-Validierung behält. |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Standard-Lease-Zeitlimit einer Aktivitätsaufgabe, eine ganze Zahl von 1 bis 86400 Sekunden. Jeder andere Wert verhindert den Start. |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Sekunden nach einem Worker-Heartbeat, nach denen die Registrierung als veraltet gilt. |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Den SDKs bei Registrierung und Heartbeat bestätigtes Intervall in Sekunden. |

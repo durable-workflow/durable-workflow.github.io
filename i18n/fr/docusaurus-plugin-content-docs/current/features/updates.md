@@ -59,7 +59,7 @@ jour acceptée, ou une attente `completed` qui a expiré, répond `202` ; lisez
 l’issue plus tard avec `GET /api/workflows/{workflowId}/updates/{updateId}`,
 qui accepte les mêmes paramètres de requête `wait_for` et
 `wait_timeout_seconds`. Une mise à jour en échec répond `422` avec le message
-d’échec.
+d’échec et son type dans `failure_type`.
 
 Le Server refuse une mise à jour quand :
 
@@ -431,7 +431,9 @@ Quand aucune réponse de validation n’arrive, rien n’est admis :
 | Aucun worker n’a réclamé la tâche, ou le worker n’a pas répondu, à temps. | `504`, `update_validation_task_not_claimed` ou `update_validation_execution_timeout` |
 | Le validateur a échoué pour une autre raison qu’un refus. | `409`, `update_validation_failed` |
 
-Réessayez dans ces cas avec le même identifiant de requête. Une mise à jour rejetée
+Réessayez dans ces cas avec le même identifiant de requête. Après un `504`, la
+validation continue, et la nouvelle tentative reçoit sa réponse, même tardive. Une
+mise à jour rejetée
 garde son identifiant de requête : une nouvelle tentative avec les mêmes arguments
 renvoie le rejet enregistré sans exécuter de nouveau le validateur. Utilisez un
 nouvel identifiant de requête pour d’autres arguments.

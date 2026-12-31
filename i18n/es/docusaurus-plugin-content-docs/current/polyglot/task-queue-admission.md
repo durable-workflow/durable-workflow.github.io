@@ -91,7 +91,7 @@ dw task-queue:describe payments
 | `saturated` | Todos los slots están ocupados | Arranca más workers o dales más slots |
 | `no_slots` | Los workers no tienen slots para este tipo de tarea | Revisa los ajustes del worker |
 | `no_active_workers` | Ningún worker pide tareas de esta cola | Arranca uno y compara el nombre de la cola, el namespace y la dirección del Server |
-| `full` | Hay 16 [consultas](../features/queries.md) en espera. Las demás se rechazan con `query_task_queue_full` | Envía menos consultas o arranca más workers |
+| `full` | Hay 16 [consultas](../features/queries.md) abiertas. Las demás esperan un lugar y reciben `query_task_queue_full` si ninguno queda libre a tiempo | Envía menos consultas o arranca más workers |
 
 `dw debug workflow <workflow-id>` indica qué cola y qué tipo espera un workflow
 abierto.

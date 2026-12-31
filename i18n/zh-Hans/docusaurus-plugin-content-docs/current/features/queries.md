@@ -46,11 +46,11 @@ Server 本身并不运行工作流代码。它会：
 | 参数与查询声明的参数不匹配。 | `422`，`invalid_query_arguments`，并附带 `validation_errors` |
 | 历史保留策略已清除该运行的历史。 | `409`，`query_history_unavailable` |
 | 该运行的任务队列上没有支持此工作流查询的存活 Worker。 | `409`，`query_worker_unavailable` 或 `query_worker_incompatible` |
-| 命名空间已有 16 个待处理或运行中的查询任务。 | `429`，`query_task_queue_full`；参见[任务队列准入](../polyglot/task-queue-admission.md) |
+| 在查询超时之前，没有空出可打开新查询的名额。每个命名空间在每个 Server 进程中有 16 个名额。 | `429`，`query_task_queue_full`；参见[任务队列准入](../polyglot/task-queue-admission.md) |
 | 在查询超时之前，没有 Worker 领取该任务，或 Worker 没有应答。 | `504`，`query_task_not_claimed`、`query_worker_execution_timeout` 或 `query_worker_timeout` |
 | 处理器抛出了异常或返回了错误。 | `409`，Worker 给出的失败原因（默认为 `query_rejected`），并附带其消息 |
 
-查询超时为 `DW_QUERY_TASK_TIMEOUT` 秒，默认等于 Worker 的轮询超时。
+查询超时为 `DW_QUERY_TASK_TIMEOUT` 秒，默认 45 秒。它从请求开始计时，包括等待 Worker 或名额的时间。
 在没有兼容的 Worker 可用时，Server 会一直重试直到超时，然后才应答
 `query_worker_unavailable`。参见
 [Worker 协议与查询传输](../polyglot/server-config-reference.md#worker-protocol-and-query-transport)。

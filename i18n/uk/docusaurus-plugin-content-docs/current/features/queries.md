@@ -54,12 +54,12 @@ Server відхиляє query або завершує його невдачею,
 | Аргументи не відповідають оголошеним параметрам query. | `422`, `invalid_query_arguments`, з `validation_errors` |
 | Утримання історії (retention) видалило історію запуску. | `409`, `query_history_unavailable` |
 | Жоден активний worker для task queue запуску не підтримує query для цього workflow. | `409`, `query_worker_unavailable` або `query_worker_incompatible` |
-| Namespace уже має 16 незавершених або виконуваних query task. | `429`, `query_task_queue_full`; див. [допуск до task queue](../polyglot/task-queue-admission.md) |
+| До тайм-ауту query не звільнилося місце для ще одного відкритого query. Namespace має 16 таких місць у кожному процесі Server. | `429`, `query_task_queue_full`; див. [допуск до task queue](../polyglot/task-queue-admission.md) |
 | Жоден worker не забрав task або worker не відповів до завершення тайм-ауту query. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` або `query_worker_timeout` |
 | Обробник викинув виняток або повернув помилку. | `409`, причина невдачі від worker, типово `query_rejected`, з її повідомленням |
 
-Тайм-аут query становить `DW_QUERY_TASK_TIMEOUT` секунд. Типово він дорівнює
-тайм-ауту опитування worker. Поки сумісного worker немає, Server повторює
+Тайм-аут query становить `DW_QUERY_TASK_TIMEOUT` секунд, типово 45. Він
+рахується від запиту разом з очікуванням worker або місця. Поки сумісного worker немає, Server повторює
 спроби до завершення тайм-ауту, а потім відповідає `query_worker_unavailable`.
 Див.
 [Протокол worker і транспорт query](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).

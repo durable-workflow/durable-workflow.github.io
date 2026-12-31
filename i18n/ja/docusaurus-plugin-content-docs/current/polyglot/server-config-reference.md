@@ -36,7 +36,7 @@ Server は、ストレージの空きが残り少なくなると、新しい処�
 
 ファイルの所有者は、root か、Server を実行しているユーザーでなければなりません。所有者が異なる場合、Server は `storage_admission_unavailable` を返します。Server は親ディレクトリの所有者を確認しないため、信頼できる場所からマウントしてください。
 
-Server の各プロセスは最大 4 本のデータベース接続を開きます。クエリタスクには、名前空間ごとに保留中またはリース中 16 件という固定の上限があります。それを超える新規クエリは、HTTP `429` と `query_task_queue_full` で拒否されます。タスクの並行数を制限するには、各 SDK Worker のスロット数と Worker 数を調整してください。[タスクキューの受け入れ制御](/docs/polyglot/task-queue-admission)を参照してください。
+Server の各プロセスは最大 4 本のデータベース接続を開きます。1 つの名前空間が同時に開けるクエリは、Server の各プロセスで 16 件、全プロセスの合計で 64 件までです。次のクエリは空きを待ちます。`DW_QUERY_TASK_TIMEOUT` の間に空きが出なければ、HTTP `429` と `query_task_queue_full` が返ります。タスクの並行数を制限するには、各 SDK Worker のスロット数と Worker 数を調整してください。[タスクキューの受け入れ制御](/docs/polyglot/task-queue-admission)を参照してください。
 
 Server は次の設定も読み込みます。
 
@@ -113,13 +113,12 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker による履歴読み取りの既定ページサイズ。ページはペイロードが 8 MiB に達したときにも終わりますが、必ず少なくとも1つのイベントを含みます。 |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Worker による履歴読み取りで受け付けるページサイズの上限。どのページも 1～1000 個のイベントを含みます。 |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | 受け付け前の同期 Update バリデーターの結果を、コントロールプレーンが待つ秒数。 |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Update 検証タスクのリースが維持され、代わりの検証対応 Worker が再試行できるようになるまでの秒数。 |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | コントロールプレーンが Worker からのクエリタスク応答を待つ秒数。 |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | クエリのリクエストから応答までの秒数。Worker や空きを待つ時間も含みます。 |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Worker に渡すクエリタスクのリースタイムアウト。1 秒以上。リースが元のクエリの期限を超えることはありません。 |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Server がクエリタスクの結果行を保持する最短の秒数。クエリのタイムアウトとリースタイムアウトの都合で必要な場合は、より長く保持します。 |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | アイドル状態の Worker によるクエリタスクのポーリングが、それぞれ待機する最大秒数。 |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未設定 | クエリタスクと更新検証のポーリングを待機させておく数の、ノード全体の上限。`DW_WORKER_LONG_POLL_MAX_CONCURRENT` とは別です。保留中のクエリタスクは、ポーリングが待機に入る前に取得されます。未設定なら無制限です。 |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | ワークフロータスクの既定リースタイムアウト（秒）。 |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Worker がワークフロータスクまたは Update の検証を保持する秒数。 |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | アクティビティタスクの既定リースタイムアウト。1～86400 秒の整数。それ以外の値では起動を拒否します。 |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Worker のハートビート後、その登録が古いと見なされるまでの秒数。 |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Worker 登録とハートビート応答で SDK に通知する間隔（秒）。 |

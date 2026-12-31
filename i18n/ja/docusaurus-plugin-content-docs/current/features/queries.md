@@ -50,12 +50,12 @@ Server 自体はワークフローコードを実行しません。Server は次
 | 引数がクエリの宣言されたパラメーターと一致しない。 | `422`、`invalid_query_arguments` と `validation_errors` |
 | 履歴の保持期間によって実行の履歴が削除されている。 | `409`、`query_history_unavailable` |
 | 実行のタスクキューに、このワークフローのクエリをサポートする稼働中の Worker がない。 | `409`、`query_worker_unavailable` または `query_worker_incompatible` |
-| 名前空間に、保留中または実行中のクエリタスクがすでに 16 個ある。 | `429`、`query_task_queue_full`。[タスクキューの受け付け制御](../polyglot/task-queue-admission.md)を参照 |
+| クエリのタイムアウトまでに、同時に開けるクエリの空きが出なかった。名前空間ごとに、Server の各プロセスで 16 個まで開けます。 | `429`、`query_task_queue_full`。[タスクキューの受け付け制御](../polyglot/task-queue-admission.md)を参照 |
 | クエリのタイムアウトまでに、どの Worker もタスクを取得しなかったか、Worker が応答しなかった。 | `504`、`query_task_not_claimed`、`query_worker_execution_timeout`、`query_worker_timeout` のいずれか |
 | ハンドラーが例外をスローしたか、エラーを返した。 | `409`、Worker の失敗理由（既定は `query_rejected`）とそのメッセージ |
 
-クエリのタイムアウトは `DW_QUERY_TASK_TIMEOUT` 秒です。既定値は Worker のポーリングの
-タイムアウトです。互換性のある Worker がない間、Server はタイムアウトまで再試行を続け、
+クエリのタイムアウトは `DW_QUERY_TASK_TIMEOUT` 秒で、既定値は 45 秒です。リクエストの
+時点から数え、Worker や空きを待つ時間も含みます。互換性のある Worker がない間、Server はタイムアウトまで再試行を続け、
 その後 `query_worker_unavailable` で応答します。
 [Worker プロトコルとクエリのトランスポート](../polyglot/server-config-reference.md#worker-protocol-and-query-transport)を
 参照してください。

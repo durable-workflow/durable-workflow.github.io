@@ -61,7 +61,8 @@ angenommenes Update oder ein Warten mit `completed`, das in einen Timeout
 gelaufen ist, antwortet mit `202`; lesen Sie das Ergebnis später mit
 `GET /api/workflows/{workflowId}/updates/{updateId}`, das dieselben
 Abfrageparameter `wait_for` und `wait_timeout_seconds` entgegennimmt. Ein
-fehlgeschlagenes Update antwortet mit `422` und der Fehlermeldung.
+fehlgeschlagenes Update antwortet mit `422`, der Fehlermeldung und ihrem Typ in
+`failure_type`.
 
 Der Server lehnt ein Update ab, wenn:
 
@@ -431,7 +432,9 @@ Trifft keine Validierungsantwort ein, wird nichts angenommen:
 | Kein Worker hat den Task rechtzeitig übernommen, oder der Worker hat nicht rechtzeitig geantwortet. | `504`, `update_validation_task_not_claimed` oder `update_validation_execution_timeout` |
 | Der Validator ist aus einem anderen Grund als einer Ablehnung fehlgeschlagen. | `409`, `update_validation_failed` |
 
-Wiederholen Sie diese Anfragen mit derselben Request-ID. Ein abgelehntes Update
+Wiederholen Sie diese Anfragen mit derselben Request-ID. Nach einem `504`
+läuft die Validierung weiter, und die Wiederholung bekommt ihre Antwort, auch
+eine verspätete. Ein abgelehntes Update
 behält seine Request-ID: Eine Wiederholung mit denselben Argumenten gibt die
 aufgezeichnete Ablehnung zurück, ohne den Validator erneut auszuführen. Verwenden
 Sie für andere Argumente eine neue Request-ID.

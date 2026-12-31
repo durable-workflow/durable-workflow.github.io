@@ -58,7 +58,7 @@ atualização aceita, ou uma espera `completed` que atingiu o timeout, responde
 `202`; leia o resultado mais tarde com
 `GET /api/workflows/{workflowId}/updates/{updateId}`, que aceita os mesmos
 parâmetros de query `wait_for` e `wait_timeout_seconds`. Uma atualização com
-falha responde `422` com a mensagem da falha.
+falha responde `422` com a mensagem da falha e o tipo dela em `failure_type`.
 
 O Server recusa uma atualização quando:
 
@@ -427,7 +427,9 @@ Quando nenhuma resposta de validação chega, nada é admitido:
 | Nenhum worker reivindicou a tarefa, ou o worker não respondeu, a tempo. | `504`, `update_validation_task_not_claimed` ou `update_validation_execution_timeout` |
 | O validador falhou por um motivo diferente de uma recusa. | `409`, `update_validation_failed` |
 
-Tente esses casos de novo com o mesmo ID de requisição. Uma atualização rejeitada
+Tente esses casos de novo com o mesmo ID de requisição. Depois de um `504`, a
+validação continua, e a nova tentativa recebe a resposta dela, mesmo que tardia. Uma
+atualização rejeitada
 mantém seu ID de requisição: uma nova tentativa com os mesmos argumentos devolve a
 rejeição registrada sem executar o validador de novo. Use um novo ID de requisição
 para outros argumentos.

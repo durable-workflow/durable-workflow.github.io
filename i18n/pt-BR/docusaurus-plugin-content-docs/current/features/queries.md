@@ -57,12 +57,12 @@ O Server recusa uma consulta, ou a faz falhar, quando:
 | Os argumentos não correspondem aos parâmetros declarados da consulta. | `422`, `invalid_query_arguments`, com `validation_errors` |
 | A retenção de histórico removeu o histórico da execução. | `409`, `query_history_unavailable` |
 | Nenhum worker ativo da fila de tarefas da execução oferece suporte a consultas para este workflow. | `409`, `query_worker_unavailable` ou `query_worker_incompatible` |
-| O namespace já tem 16 tarefas de consulta pendentes ou em execução. | `429`, `query_task_queue_full`; consulte [admissão na fila de tarefas](../polyglot/task-queue-admission.md) |
+| Nenhum lugar para outra consulta aberta ficou livre antes do timeout da consulta. Um namespace tem 16 em cada processo do Server. | `429`, `query_task_queue_full`; consulte [admissão na fila de tarefas](../polyglot/task-queue-admission.md) |
 | Nenhum worker reivindicou a tarefa, ou o worker não respondeu, antes do timeout da consulta. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` ou `query_worker_timeout` |
 | O handler lançou ou devolveu um erro. | `409`, o motivo de falha do worker, `query_rejected` por padrão, com sua mensagem |
 
-O timeout da consulta é de `DW_QUERY_TASK_TIMEOUT` segundos. O padrão é o
-timeout de polling do worker. Enquanto nenhum worker compatível está
+O timeout da consulta é de `DW_QUERY_TASK_TIMEOUT` segundos, 45 por padrão. Ele
+conta a partir da requisição e inclui a espera por um worker ou por um lugar. Enquanto nenhum worker compatível está
 disponível, o Server continua tentando até o timeout antes de responder
 `query_worker_unavailable`. Consulte
 [Protocolo de worker e transporte de consultas](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
