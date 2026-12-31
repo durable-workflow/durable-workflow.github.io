@@ -169,24 +169,20 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Go の Worker と `Handle.Result` は常に参照を取得します。アップロードはオプトインです。
-`client.Config.OffloadLargePayloads` は大きな開始、シグナル、クエリ、更新の入力を保存し、
-`worker.Config.OffloadLargePayloads` はアクティビティ、ワークフロー、更新、副作用の大きな結果を保存します。これを指定しない場合、クライアントが
-入力をアップロードするのは、準備したシグナルまたは更新に対して `Offload` を呼び出したときだけです。
-Go ドキュメントの[外部ペイロードストレージ](https://go.durable-workflow.com/sdk/client/#Config)を参照して
+Go のクライアントと Worker は、名前空間のストレージが `available` であれば自動的にアップロードと
+取得を行い、設定は不要です。Go ドキュメントの[外部ペイロードストレージ](https://go.durable-workflow.com/sdk/client/#Config)を参照して
 ください。
 
 </TabItem>

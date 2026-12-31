@@ -426,7 +426,7 @@ cmp payload.avro.txt fetched.avro.txt
 
 | クライアントまたは Worker | 保存経路 | プロバイダー認証情報 |
 | --- | --- | --- |
-| Go SDK | 検証済み参照によるランタイムの自動取得。クライアントまたは Worker で `OffloadLargePayloads` を設定した場合はアップロード。 | Server。 |
+| Go SDK | 自動検出したランタイムアップロード・取得と不透明参照。 | Server。 |
 | PHP SDK | 自動検出したランタイムアップロード・取得と不透明参照。 | Server。 |
 | Python SDK | 自動検出したランタイムアップロード・取得と不透明参照。 | Server。 |
 | Rust SDK | 自動検出したランタイムアップロード・取得と不透明参照。 | Server。 |

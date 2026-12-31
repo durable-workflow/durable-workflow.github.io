@@ -115,12 +115,10 @@ func checkAddress(ctx workflow.Context, address Address) (bool, error) {
 }
 
 func newWorker(registry *worker.Registry) *worker.Worker {
-	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+	return worker.New(registry, worker.Config{TaskQueue: "addresses"})
 }
 ```
 
-Le worker s’y inscrit avec `worker.Config.LocalActivities`, et l’enregistrement
-échoue avec `local_activities_unavailable` sur un Server qui ne les annonce pas.
 Une activité locale peut aussi s’exécuter dans une portée d’annulation ou une
 branche `workflow.Parallel`, par le chemin préparé. Un worker doté d’un
 `Protector` de charges utiles refuse les activités locales. Consultez [Activités
@@ -193,8 +191,7 @@ ne peut pas en appeler.
 use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
 use std::time::Duration;
 
-pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.local_activities(true);
+pub fn configure(mut worker: Worker) -> Worker {
     worker.register_workflow("addresses.check", |ctx, input| async move {
         let address = input.get(0).cloned().unwrap_or_default();
         ctx.local_activity_with_options(
@@ -210,8 +207,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Le worker s’y inscrit avec `Worker::local_activities(true)` et enregistre
-l’activité avec les méthodes d’enregistrement ordinaires. Les callbacks
+Enregistrez l’activité avec les méthodes d’enregistrement ordinaires. Les callbacks
 asynchrones doivent rendre la main à Tokio. Consultez [Activités
 locales](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 dans la documentation Rust.

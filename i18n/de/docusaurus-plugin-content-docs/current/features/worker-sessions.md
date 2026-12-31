@@ -180,14 +180,12 @@ func convertDocument(ctx workflow.Context, job Job) (string, error) {
 func newWorker(registry *worker.Registry) *worker.Worker {
 	return worker.New(registry, worker.Config{
 		TaskQueue:           "documents",
-		WorkerSessions:      true,
 		SessionCapabilities: []string{"fs:documents"},
 	})
 }
 ```
 
-Setzen Sie `WorkerSessions` auf dem Aktivitäts-Worker und auf dem
-Workflow-Worker. Eine Aktivität kann ihre Sitzung mit
+Eine Aktivität kann ihre Sitzung mit
 `worker.CloseWorkerSession(ctx)` schließen, und eine laufende Aktivität, deren
 Sitzung verloren geht, stoppt mit einer Ursache, die
 `worker.ErrWorkerSessionLost` entspricht. Siehe
@@ -287,7 +285,7 @@ der Dokumentation des Python SDK.
 use durable_workflow::{Worker, WorkerSessionOptions, json};
 
 pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    let mut worker = worker.capabilities(["fs:documents"]);
     worker.register_workflow("documents.convert-document", |ctx, input| async move {
         let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
         let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
@@ -304,8 +302,8 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Der Worker aktiviert sie mit `Worker::worker_sessions(true)` und listet die
-Anforderungen, die er erfüllt, mit `capabilities(...)` auf. Innerhalb einer
+Der Worker listet die Anforderungen, die er erfüllt, mit `capabilities(...)`
+auf. Innerhalb einer
 Aktivität gibt `ctx.worker_session()` das Handle der Sitzung zurück. Lokale
 Aktivitäten können kein Sitzungsrouting verwenden. Siehe
 [Worker-Sitzungen](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)

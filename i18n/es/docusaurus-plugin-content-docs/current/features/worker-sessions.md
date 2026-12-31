@@ -180,13 +180,11 @@ func convertDocument(ctx workflow.Context, job Job) (string, error) {
 func newWorker(registry *worker.Registry) *worker.Worker {
 	return worker.New(registry, worker.Config{
 		TaskQueue:           "documents",
-		WorkerSessions:      true,
 		SessionCapabilities: []string{"fs:documents"},
 	})
 }
 ```
 
-Fija `WorkerSessions` en el worker de actividades y en el worker de workflows.
 Una actividad puede cerrar su sesión con `worker.CloseWorkerSession(ctx)`, y
 una actividad en ejecución cuya sesión se pierde se detiene con una causa que
 coincide con `worker.ErrWorkerSessionLost`. Consulta [Sesiones de
@@ -285,7 +283,7 @@ local tras la pérdida del titular.
 use durable_workflow::{Worker, WorkerSessionOptions, json};
 
 pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    let mut worker = worker.capabilities(["fs:documents"]);
     worker.register_workflow("documents.convert-document", |ctx, input| async move {
         let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
         let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
@@ -302,8 +300,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-El worker se adhiere con `Worker::worker_sessions(true)` y enumera los
-requisitos que satisface con `capabilities(...)`. Dentro de una actividad,
+El worker enumera los requisitos que satisface con `capabilities(...)`. Dentro de una actividad,
 `ctx.worker_session()` devuelve el handle de la sesión. Las actividades locales
 no pueden usar el enrutamiento por sesión. Consulta [Sesiones de
 worker](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)

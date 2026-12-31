@@ -471,7 +471,7 @@ O Server controla a retenção. Não há rota de exclusão para clientes. Uma re
 
 | Cliente ou worker | Caminho de armazenamento | Credenciais do provedor |
 | --- | --- | --- |
-| SDK Go | Busca automática em runtime com referências verificadas; envio quando `OffloadLargePayloads` está definido no cliente ou no worker. | Server. |
+| SDK Go | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK PHP | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Python | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Rust | Envio e busca automáticos descobertos com referências opacas. | Server. |

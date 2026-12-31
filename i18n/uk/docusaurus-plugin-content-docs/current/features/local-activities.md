@@ -112,15 +112,13 @@ func checkAddress(ctx workflow.Context, address Address) (bool, error) {
 }
 
 func newWorker(registry *worker.Registry) *worker.Worker {
-	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+	return worker.New(registry, worker.Config{TaskQueue: "addresses"})
 }
 ```
 
-Worker вмикає їх через `worker.Config.LocalActivities`, а реєстрація
-завершується невдачею з `local_activities_unavailable` на Server, який їх не
-оголошує. Локальна activity також може виконуватися в області скасування або в
-гілці `workflow.Parallel` через підготовлений шлях. Worker із `Protector` для
-payload відхиляє локальні activity. Див. [Локальні
+Локальна activity також може виконуватися в області скасування або в гілці
+`workflow.Parallel` через підготовлений шлях. Worker із `Protector` для payload
+відхиляє локальні activity. Див. [Локальні
 activity](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) у
 документації Go.
 
@@ -187,8 +185,7 @@ class CheckAddress:
 use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
 use std::time::Duration;
 
-pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.local_activities(true);
+pub fn configure(mut worker: Worker) -> Worker {
     worker.register_workflow("addresses.check", |ctx, input| async move {
         let address = input.get(0).cloned().unwrap_or_default();
         ctx.local_activity_with_options(
@@ -204,8 +201,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Worker вмикає їх через `Worker::local_activities(true)` і реєструє activity
-звичайними методами реєстрації. Асинхронні callback-и мають поступатися
+Зареєструйте activity звичайними методами реєстрації. Асинхронні callback-и мають поступатися
 керуванням Tokio. Див. [Локальні
 activity](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 у документації Rust.

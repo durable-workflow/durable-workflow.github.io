@@ -114,16 +114,13 @@ func checkAddress(ctx workflow.Context, address Address) (bool, error) {
 }
 
 func newWorker(registry *worker.Registry) *worker.Worker {
-	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+	return worker.New(registry, worker.Config{TaskQueue: "addresses"})
 }
 ```
 
-Der Worker aktiviert sie mit `worker.Config.LocalActivities`, und die
-Registrierung schlägt auf einem Server, der sie nicht ankündigt, mit
-`local_activities_unavailable` fehl. Eine lokale Aktivität kann auch in einem
-Abbruchbereich oder einem `workflow.Parallel`-Zweig laufen, über den
-vorbereiteten Pfad. Ein Worker mit einem Payload-`Protector` lehnt lokale
-Aktivitäten ab. Siehe [Lokale
+Eine lokale Aktivität kann auch in einem Abbruchbereich oder einem
+`workflow.Parallel`-Zweig laufen, über den vorbereiteten Pfad. Ein Worker mit
+einem Payload-`Protector` lehnt lokale Aktivitäten ab. Siehe [Lokale
 Aktivitäten](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) in
 der Go-Dokumentation.
 
@@ -191,8 +188,7 @@ entgegen. Ein Workflow, der Payload-Schutz verlangt, kann keine aufrufen.
 use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
 use std::time::Duration;
 
-pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.local_activities(true);
+pub fn configure(mut worker: Worker) -> Worker {
     worker.register_workflow("addresses.check", |ctx, input| async move {
         let address = input.get(0).cloned().unwrap_or_default();
         ctx.local_activity_with_options(
@@ -208,8 +204,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Der Worker aktiviert sie mit `Worker::local_activities(true)` und registriert
-die Aktivität mit den gewöhnlichen Registrierungsmethoden. Asynchrone
+Registrieren Sie die Aktivität mit den gewöhnlichen Registrierungsmethoden. Asynchrone
 Callbacks müssen an Tokio abgeben. Siehe [Lokale
 Aktivitäten](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 in der Rust-Dokumentation.

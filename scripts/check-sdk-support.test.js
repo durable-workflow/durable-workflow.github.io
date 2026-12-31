@@ -60,7 +60,7 @@ assert.equal(
   `Support: Go (${support.features.service_calls.go.since} and later), PHP (yes), Python (yes), Rust (${support.features.service_calls.rust.since} and later), TypeScript (${support.features.service_calls.typescript.since} and later).`,
 );
 assert.match(expandSdkSupport('<SdkSupport features="local_activities sticky_execution" />'),
-  /^\| SDK \| Local activities \| Sticky execution \|\n\| --- \| --- \| --- \|\n\| Go \| [\d.]+ and later, opt-in: `worker\.Config\.LocalActivities` \|/);
+  /^\| SDK \| Local activities \| Sticky execution \|\n\| --- \| --- \| --- \|\n\| Go \| [\d.]+ and later \| [\d.]+ and later, opt-in: `worker\.Config\.StickyExecution` \|/);
 assert.throws(() => expandSdkSupport('<SdkSupport feature="nope" />'), /unknown feature nope/);
 assert.throws(() => expandSdkSupport('<SdkSupport />'), /SdkSupport takes one/);
 console.log(`SDK support: ${Object.keys(support.features).length} features checked`);
