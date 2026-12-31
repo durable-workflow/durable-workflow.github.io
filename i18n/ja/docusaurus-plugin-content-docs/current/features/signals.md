@@ -63,7 +63,7 @@ func Register(registry *worker.Registry) error {
 		return err
 	}
 	// Declares the signal, so the Server admits it for this workflow type.
-	return worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil })
+	return worker.RegisterSignal(registry, ApproveOrder, Approve, nil)
 }
 
 func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt, error) {
@@ -163,7 +163,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         Ok(json!(format!("{order_id} approved by {approved_by}")))
     });
     // Declares the signal, so the Server admits it for this workflow type.
-    worker.declare_workflow_signals("orders.approval", &["approve"])
+    worker.declare_workflow_signal::<(String,)>("orders.approval", "approve")
 }
 
 async fn send_approval(client: &Client) -> durable_workflow::Result<()> {

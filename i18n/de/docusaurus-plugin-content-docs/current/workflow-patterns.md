@@ -209,7 +209,7 @@ pub fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         }
         Ok(json!("expired"))
     });
-    worker.declare_workflow_signals("expenses.approval", &["decide"])
+    worker.declare_workflow_signal::<(String, String)>("expenses.approval", "decide")
 }
 ```
 
@@ -661,7 +661,7 @@ pub fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         ctx.activity("trials.charge", input).await?;
         Ok(json!("converted"))
     });
-    worker.declare_workflow_signals("trials.run", &["cancel-trial"])
+    worker.declare_workflow_signal::<(String,)>("trials.run", "cancel-trial")
 }
 ```
 
