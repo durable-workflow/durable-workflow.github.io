@@ -128,15 +128,17 @@ A start or an `upsert_search_attributes` command is checked before anything is
 written, and an invalid value is refused with `422` and the failing fields.
 See [Search Attributes](../features/search-attributes.md).
 
-## How a run fails on a limit {#failure-taxonomy}
+## What happens to a run at a limit {#failure-taxonomy}
 
-The Server refuses the request or the completion; it does not fail the run by
-itself. Where a refusal would repeat on every replay, the PHP, Python and Rust
-SDKs fail the run once, with a `fail_workflow` command whose message starts
-with `Structural limit exceeded:`. The Server records that failure with
-`failure_category = structural_limit`. An activity result over the payload
-limit is recorded as an activity failure with the same category, and the
-workflow receives it like any other activity failure.
+The run stays open. If the Server refuses a workflow task's steps because of a limit,
+the worker reports the task as failed, with the limit and what the task needed. The
+Server tries it again by itself, and [the run says what is wrong](../monitoring.md#invalid-step).
+Every try needs just as much, so correct the workflow's code, for example with smaller
+batches. The run then goes on from where it is.
+
+An activity result over the payload limit is different: it fails the activity, with
+`failure_category = structural_limit`, and the workflow receives it like any other
+activity failure.
 
 ## Server request-boundary limits {#server-request-boundary-limits}
 
@@ -157,4 +159,4 @@ default, and the Server advertises the exact value as
 with `413` and `limit_kind: "workflow_task_completion_bytes"` before anything
 is recorded. Each command's arguments still meet the per-payload limit. See
 [Workflow-task completion size](../polyglot/server-config-reference.md#workflow-task-completion-size)
-for each SDK's handling.
+for how to stay within it.

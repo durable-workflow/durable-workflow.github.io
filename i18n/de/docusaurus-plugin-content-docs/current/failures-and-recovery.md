@@ -46,9 +46,8 @@ sich anders auf den Lauf aus:
 | Ein Worker geht verloren, während er eine Aktivität ausführt | Dasselbe wie bei einem fehlgeschlagenen Versuch, mit `failure_reason: lease_expired` | Keine, wenn noch Versuche übrig sind. Andernfalls erhält Workflow-Code den Fehler. |
 | Workflow-Code wirft eine Exception oder gibt einen Fehler zurück, den er nicht behandelt | `WorkflowFailed` | Der Lauf wird als `failed` geschlossen. |
 | Ein Worker kann den Workflow-Task nicht ausführen, etwa weil der Code nicht mehr zur Historie passt | Ein fehlgeschlagener Workflow-Task, oft als `replay_blocked` markiert | Der Lauf bleibt offen. Der Server versucht es von selbst erneut. [Stellen Sie Code bereit, der ihn wiedergeben kann](./features/versioning.md#blocked-run). |
-| Workflow-Code verlangt etwas, das nie gültig ist, etwa ein Zeitlimit von 0 | Ein fehlgeschlagener Workflow-Task, als `replay_blocked` markiert | Der Lauf bleibt offen und [sagt, was nicht stimmt](./monitoring.md#invalid-step). Korrigieren Sie den Code, und er geht weiter. |
+| Workflow-Code verlangt etwas, das nie gültig ist, etwa ein Zeitlimit von 0, oder mehr, als eine [strukturelle Grenze](./constraints/structural-limits.md#failure-taxonomy) erlaubt | Ein fehlgeschlagener Workflow-Task, als `replay_blocked` markiert | Der Lauf bleibt offen und [sagt, was nicht stimmt](./monitoring.md#invalid-step). Korrigieren Sie den Code, und er geht weiter. |
 | Die Ausführungs- oder Lauffrist verstreicht | `WorkflowTimedOut` mit `timeout_kind` `execution_timeout` oder `run_timeout` | Der Lauf wird als `failed` mit `closed_reason: timed_out` geschlossen. |
-| Eine strukturelle Grenze stoppt den Lauf | `WorkflowFailed` mit einem Fehler wegen einer strukturellen Grenze | Der Lauf wird als `failed` geschlossen. |
 
 Ein fehlgeschlagener Lauf wird nie wieder geöffnet, und der Server wiederholt
 nie von sich aus einen ganzen Workflow. Um die Arbeit fortzusetzen, setzen Sie
@@ -296,7 +295,7 @@ eine wiederholbare Aktivität wartet:
 Bewahren Sie bei einem geschlossenen, fehlgeschlagenen Lauf seine Historie auf
 und gleichen Sie seine externen Effekte ab, bevor Sie entscheiden, was zu tun
 ist. Verwenden Sie [Redrive](#redrive), wenn ein nicht abgefangener
-Aktivitätsfehler oder eine strukturelle Grenze den Lauf beendet hat und sich
+Aktivitätsfehler den Lauf beendet hat und sich
 die Workflow-Definition nicht geändert hat; andernfalls starten Sie einen neuen
 Workflow.
 
@@ -397,8 +396,6 @@ Der Nachfolger spielt den Workflow-Code von Anfang an ab:
 - Hat der Fehler oder das Timeout einer Aktivität den Lauf beendet, wird diese
   Aktivität erneut als neue Aktivitätsausführung geplant, mit frischen
   Versuchen unter der Wiederholungsrichtlinie des Workflows.
-- Hat eine strukturelle Grenze den Lauf beendet, setzt der Nachfolger an dem
-  Schritt fort, den der Workflow-Code nie erreicht hat.
 - Memos und Suchattribute werden übernommen, sowohl die beim Start des Laufs
   gesetzten als auch die, die Workflow-Code vor dem fehlgeschlagenen Schritt
   geschrieben hat.
@@ -547,7 +544,7 @@ Der Server akzeptiert ein Redrive, wenn alle diese Bedingungen zutreffen:
 
 - der Lauf ist der aktuelle Lauf der Instanz, und sein Status ist `failed`;
 - ein Aktivitätsfehler oder Aktivitäts-Timeout, den der Workflow-Code nicht
-  abgefangen hat, oder eine strukturelle Grenze hat den Lauf beendet. Ein
+  abgefangen hat, hat den Lauf beendet. Ein
   Fehler im Workflow-Code oder ein Workflow-Timeout wird abgelehnt;
 - jeder Schritt vor dem fehlgeschlagenen Schritt lässt sich aus seiner
   Aufzeichnung erneut abspielen: eine abgeschlossene Aktivität, lokale

@@ -141,17 +141,18 @@ Ein Start oder ein `upsert_search_attributes`-Befehl wird geprüft, bevor etwas
 geschrieben wird, und ein ungültiger Wert wird mit `422` und den fehlerhaften
 Feldern abgelehnt. Siehe [Suchattribute](../features/search-attributes.md).
 
-## Wie ein Lauf an einer Grenze fehlschlägt {#failure-taxonomy}
+## Was an einer Grenze mit einem Lauf passiert {#failure-taxonomy}
 
-Der Server lehnt die Anfrage oder den Abschluss ab; er lässt den Lauf nicht von
-sich aus fehlschlagen. Wo sich eine Ablehnung bei jedem Replay wiederholen
-würde, lassen die SDKs für PHP, Python und Rust den Lauf einmal fehlschlagen,
-mit einem `fail_workflow`-Befehl, dessen Nachricht mit
-`Structural limit exceeded:` beginnt. Der Server zeichnet diesen Fehlschlag mit
-`failure_category = structural_limit` auf. Ein Aktivitätsergebnis über der
-Payload-Grenze wird als Aktivitätsfehlschlag mit derselben Kategorie
-aufgezeichnet, und der Workflow erhält ihn wie jeden anderen
-Aktivitätsfehlschlag.
+Der Lauf bleibt offen. Lehnt der Server die Schritte eines Workflow-Tasks wegen einer
+Grenze ab, meldet der Worker den Task als fehlgeschlagen und nennt die Grenze und das, was
+der Task gebraucht hätte. Der Server versucht es von selbst erneut, und
+[der Lauf sagt, was nicht stimmt](../monitoring.md#invalid-step). Jeder Versuch braucht
+genauso viel. Korrigieren Sie deshalb den Workflow-Code, zum Beispiel mit kleineren
+Stapeln. Der Lauf geht dann von dort weiter, wo er steht.
+
+Anders ist es bei einem Aktivitätsergebnis über der Payload-Grenze: Es lässt die Aktivität
+mit `failure_category = structural_limit` fehlschlagen, und der Workflow erhält das wie
+jeden anderen Aktivitätsfehlschlag.
 
 ## Grenzen an der Server-Anfragegrenze {#server-request-boundary-limits}
 
@@ -171,5 +172,5 @@ sein, standardmäßig 32 MiB, und der Server veröffentlicht den genauen Wert al
 `limits.max_workflow_task_completion_bytes`. Ein größerer Abschluss wird mit
 `413` und `limit_kind: "workflow_task_completion_bytes"` abgelehnt, bevor etwas
 aufgezeichnet wird. Die Argumente jedes Befehls müssen weiterhin die
-Payload-Grenze einhalten. Wie jedes SDK damit umgeht, beschreibt
+Payload-Grenze einhalten. Wie ein Abschluss innerhalb der Grenze bleibt, beschreibt
 [Größe eines Workflow-Task-Abschlusses](../polyglot/server-config-reference.md#workflow-task-completion-size).

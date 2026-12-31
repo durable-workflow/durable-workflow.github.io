@@ -220,7 +220,7 @@ La información del clúster publica este presupuesto como
 `limits.max_workflow_task_completion_bytes`. Cuenta el cuerpo codificado completo de la
 solicitud, incluidos los sobres y los metadatos. Use este valor en lugar de calcularlo.
 
-Una finalización mayor se rechaza con `413 payload_too_large` y `limit_kind: workflow_task_completion_bytes` antes de registrar nada. Reproducir la tarea genera los mismos comandos, así que reenviar la finalización recibe el mismo rechazo. Los workers de PHP, Python y Rust no la reenvían: hacen fallar la ejecución una sola vez con un mensaje que empieza por `Structural limit exceeded: workflow_task_completion_bytes:` e indica ambos tamaños, y el Server registra el fallo con `failure_category = structural_limit`.
+Una finalización mayor se rechaza con `413 payload_too_large` y `limit_kind: workflow_task_completion_bytes` antes de registrar nada. El worker no la reenvía: informa de la tarea de workflow como fallida, con ambos tamaños, y la ejecución sigue abierta hasta que se corrija su código. Consulte [Qué le pasa a una ejecución en un límite](../constraints/structural-limits.md#failure-taxonomy).
 
 Para mantener una finalización dentro del límite:
 

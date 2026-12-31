@@ -309,11 +309,9 @@ this value instead of calculating it.
 
 A larger completion is refused with `413 payload_too_large` and
 `limit_kind: workflow_task_completion_bytes` before anything is recorded.
-Replaying the task produces the same commands, so sending the completion again
-gets the same refusal. The PHP, Python and Rust workers don't resend it: they fail the run once with a message that starts
-`Structural limit exceeded: workflow_task_completion_bytes:` and names both
-sizes, and the Server records the failure with
-`failure_category = structural_limit`.
+The worker doesn't send it again: it reports the workflow task as failed, with both sizes, and
+the run stays open until its code is corrected. See
+[What happens to a run at a limit](../constraints/structural-limits.md#failure-taxonomy).
 
 To keep a completion within the limit:
 

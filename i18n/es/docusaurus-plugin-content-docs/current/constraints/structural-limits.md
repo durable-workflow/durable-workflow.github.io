@@ -137,15 +137,18 @@ Un inicio o un comando `upsert_search_attributes` se comprueba antes de escribir
 nada, y un valor no válido se rechaza con `422` y los campos que fallan.
 Consulta [Atributos de búsqueda](../features/search-attributes.md).
 
-## Cómo falla una ejecución por un límite {#failure-taxonomy}
+## Qué le pasa a una ejecución en un límite {#failure-taxonomy}
 
-El Server rechaza la petición o la finalización; no hace fallar la ejecución por
-sí mismo. Cuando un rechazo se repetiría en cada replay, los SDK de PHP, Python
-y Rust hacen fallar la ejecución una sola vez, con un comando `fail_workflow`
-cuyo mensaje empieza por `Structural limit exceeded:`. El Server registra ese
-fallo con `failure_category = structural_limit`. Un resultado de actividad que
-supera el límite de payload se registra como un fallo de actividad con la misma
-categoría, y el workflow lo recibe como cualquier otro fallo de actividad.
+La ejecución sigue abierta. Si el Server rechaza los pasos de una tarea de workflow por un
+límite, el worker informa de la tarea como fallida, con el límite y lo que la tarea
+necesitaba. El Server lo vuelve a intentar por sí solo, y
+[la ejecución dice qué está mal](../monitoring.md#invalid-step). Cada intento necesita lo
+mismo, así que corrige el código del workflow, por ejemplo con lotes más pequeños. La
+ejecución continúa entonces desde donde está.
+
+Un resultado de actividad que supera el límite de payload es distinto: hace fallar la
+actividad con `failure_category = structural_limit`, y el workflow lo recibe como
+cualquier otro fallo de actividad.
 
 ## Límites del Server en la frontera de la petición {#server-request-boundary-limits}
 
@@ -167,4 +170,4 @@ mayor se rechaza con `413` y `limit_kind: "workflow_task_completion_bytes"`
 antes de registrar nada. Los argumentos de cada comando siguen cumpliendo el
 límite por payload. Consulta
 [Tamaño de la finalización de tarea de workflow](../polyglot/server-config-reference.md#workflow-task-completion-size)
-para ver cómo lo gestiona cada SDK.
+para ver cómo mantenerse dentro del límite.

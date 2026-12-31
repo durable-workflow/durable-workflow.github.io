@@ -228,7 +228,7 @@ Eine Anfrage, die einen Workflow-Task mit Befehlen abschließt (`POST /api/worke
 
 Cluster-Info nennt das Budget als `limits.max_workflow_task_completion_bytes`. Es zählt den gesamten kodierten Anfragekörper einschließlich Envelopes und Metadaten. Verwenden Sie diesen Wert, statt ihn selbst zu berechnen.
 
-Ein größerer Abschluss wird mit `413 payload_too_large` und `limit_kind: workflow_task_completion_bytes` abgelehnt, bevor etwas aufgezeichnet wird. Spielt ein Worker den Task erneut ab, entstehen dieselben Befehle, daher führt erneutes Senden zur selben Ablehnung. Die Worker von PHP, Python und Rust senden ihn nicht noch einmal: Sie lassen den Lauf einmal mit einer Nachricht fehlschlagen, die mit `Structural limit exceeded: workflow_task_completion_bytes:` beginnt und beide Größen nennt, und der Server zeichnet den Fehler mit `failure_category = structural_limit` auf.
+Ein größerer Abschluss wird mit `413 payload_too_large` und `limit_kind: workflow_task_completion_bytes` abgelehnt, bevor etwas aufgezeichnet wird. Der Worker sendet ihn nicht noch einmal: Er meldet den Workflow-Task mit beiden Größen als fehlgeschlagen, und der Lauf bleibt offen, bis sein Code korrigiert ist. Siehe [Was an einer Grenze mit einem Lauf passiert](../constraints/structural-limits.md#failure-taxonomy).
 
 So bleibt ein Abschluss innerhalb der Grenze:
 
