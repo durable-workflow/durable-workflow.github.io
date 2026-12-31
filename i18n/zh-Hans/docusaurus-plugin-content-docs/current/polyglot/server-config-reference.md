@@ -110,7 +110,7 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 中的设置参
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker 读取历史时的默认分页大小。 |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker 读取历史时的默认分页大小。负载达到 8 MiB 时，一页也会结束，但每页至少包含一个事件。 |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Worker 读取历史时允许的最大分页大小。每页包含 1 到 1000 个事件。 |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | 控制平面等待接受前同步更新验证器结果的秒数。 |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | 更新验证任务租约保持归属的秒数，之后替代的具备验证能力的 Worker 可重试。 |

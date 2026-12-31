@@ -434,7 +434,7 @@ un correctif échelonné.
 Avec un correctif échelonné, aucune exécution ne prend la nouvelle branche tant
 que vous ne l’avez pas décidé. Le Server ne le permet que lorsque tous les
 workers en marche de la file de tâches connaissent la modification.
-TypeScript n’a pas de correctifs échelonnés : arrêtez d’abord les anciens workers.
+PHP et TypeScript n’ont pas de correctifs échelonnés : arrêtez d’abord les anciens workers.
 
 Définissez d’abord `DW_WORKFLOW_TURN_ENROLLMENT=true` sur chaque nœud du Server.
 Seules les exécutions démarrées ensuite peuvent prendre un correctif échelonné.
@@ -445,7 +445,6 @@ Seules les exécutions démarrées ensuite peuvent prendre un correctif échelon
    | SDK | Réglage |
    | --- | --- |
    | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
 

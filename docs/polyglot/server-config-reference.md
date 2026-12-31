@@ -190,7 +190,7 @@ Sticky execution has no standalone server-image environment variables. See
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Default page size for worker history reads. |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Default page size for worker history reads. A page also ends at 8 MiB of payloads, but it always holds at least one event. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Maximum page size honored on worker history reads. Every page holds 1 to 1000 events. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Seconds the control plane waits for a synchronous pre-accept update validator result. |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Seconds an update-validation task lease remains owned before a replacement validator-capable worker may retry it. |
@@ -233,7 +233,7 @@ When using the standalone server, a separate set of caps is enforced at the HTTP
 | Limit | Default | Setting | What it caps |
 |---|---|---|---|
 | Body size | 2 MiB | `DW_MAX_PAYLOAD_BYTES` | Total HTTP request body bytes, except a workflow-task completion (next row) |
-| Workflow-task completion size | 32 MiB (16 × body size) | derived from `DW_MAX_PAYLOAD_BYTES` | A request that completes a workflow task with commands. Each command's arguments still meet the per-payload limit |
+| Workflow-task completion size | 32 MiB (16 × body size) | derived from `DW_MAX_PAYLOAD_BYTES` | A request that completes a workflow task with commands, or a `checkpoint` of one. Each command's arguments still meet the per-payload limit |
 | Memo size | 256 KiB | `DW_MAX_MEMO_BYTES` for schedules, `DW_V2_LIMIT_MEMO_SIZE_BYTES` for runs | Serialized memo on `POST /workflows` and `POST /schedules` |
 | Search-attribute count | 100 | `DW_MAX_SEARCH_ATTRIBUTES` | Registered custom search attributes per namespace |
 | Search-attribute key length | 128 bytes | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | Length of a single SA key on start |

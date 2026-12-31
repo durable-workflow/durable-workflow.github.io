@@ -20,6 +20,7 @@ description: Durable Workflow Server 对每次运行在待处理工作、负载�
 | `pending_signal_count` | 5,000 | `DW_V2_LIMIT_PENDING_SIGNALS` | 运行已收到但尚未应用的信号 |
 | `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | 运行已接受但尚未关闭的更新 |
 | `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | 单个序列化后的负载 |
+| 负载嵌套 | 1,024 层 | 固定 | 单个负载中相互嵌套的列表和映射 |
 | `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | 运行编码后的 memo 映射 |
 | `history_transaction_size` | 5,000 个事件 | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | 单次工作流任务完成写入的历史事件 |
 | `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | 单次工作流任务完成写入的历史字节数；默认值是完成大小限制的四倍 |
@@ -83,7 +84,7 @@ Server 会以 `422`、`reason: "structural_limit_exceeded"`、`limit_kind`、
 
 运行的 memo 有固定上限：最多 100 个键，每个值编码后最多 10,240 字节，
 总计 65,536 字节。`memo_size` 衡量编码后的映射（包括键），并且只能收紧总量限制。
-在其默认值 256 KiB 下，固定的总量上限会先生效。
+在其默认值 256 KiB 下，固定的总量上限会先生效。一个值最多可以嵌套 24 层列表和映射。
 
 启动请求或工作流代码发出的 `upsert_memo` 命令，会在写入任何内容之前，
 按照写入后运行上将留下的 memo 进行检查。超过 `memo_size` 的 memo 会以 `422`、

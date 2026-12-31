@@ -455,6 +455,8 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 | `invalid_signal_arguments` | 参数的数量或类型有误。 |
 | `structural_limit_exceeded` | 等待处理的信号过多，或这个信号太大。参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates)。 |
 
+Server 无法检查加密的参数。如果参数不合适，Worker 会在读取信号时发现。Server 随后将该信号记录为 `SignalRejected`，工作流会像没有收到它一样继续。
+
 正常完成的工作流会先收到所有还没看到的信号。如果工作流失败或被取消，它没看到的信号会记录为 `SignalRejected`。执行 [continue-as-new](./continue-as-new.md) 之后，这些信号会转到新的运行。
 
 处理大量信号的工作流应在处理大约 500 个之后继续为新运行；参见[历史预算](./continue-as-new.md#history-budget)。

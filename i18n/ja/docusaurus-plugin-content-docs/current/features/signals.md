@@ -455,6 +455,8 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 | `invalid_signal_arguments` | 引数の数または型が正しくありません。 |
 | `structural_limit_exceeded` | 待機中のシグナルが多すぎるか、このシグナルが大きすぎます。[構造上の制限](../constraints/structural-limits.md#pending-signals-and-updates)を参照してください。 |
 
+Server は暗号化された引数を確認できません。引数が合わない場合は、Worker がシグナルを読むときに分かります。Server はそのシグナルを `SignalRejected` として記録し、ワークフローはシグナルが届かなかったものとして続きます。
+
 正常に終了するワークフローは、終了する前に、まだ受け取っていないシグナルをすべて受け取ります。失敗またはキャンセルされた場合、受け取っていないシグナルは `SignalRejected` として記録されます。[continue-as-new](./continue-as-new.md) の後は、新しい実行に送られます。
 
 多くのシグナルを処理するワークフローは、およそ 500 件ごとに新しい実行へ継続してください。[履歴の使用量上限](./continue-as-new.md#history-budget)を参照してください。

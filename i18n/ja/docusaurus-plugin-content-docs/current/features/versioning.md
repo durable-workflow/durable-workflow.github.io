@@ -395,7 +395,7 @@ test('a recorded order still replays', async () => {
 
 ### 段階的パッチ {#staged-patches}
 
-段階的パッチを使うと、指示するまで、どの実行も新しい分岐を通りません。Server がそれを許可するのは、タスクキューで稼働中のすべての Worker がその変更を知っている場合だけです。TypeScript に段階的パッチはありません。先に古い Worker を止めてください。
+段階的パッチを使うと、指示するまで、どの実行も新しい分岐を通りません。Server がそれを許可するのは、タスクキューで稼働中のすべての Worker がその変更を知っている場合だけです。PHP と TypeScript に段階的パッチはありません。先に古い Worker を止めてください。
 
 まず、すべての Server ノードで `DW_WORKFLOW_TURN_ENROLLMENT=true` を設定します。段階的パッチを使えるのは、その後に開始した実行だけです。
 
@@ -404,7 +404,6 @@ test('a recorded order still replays', async () => {
    | SDK | 設定 |
    | --- | --- |
    | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
 

@@ -224,7 +224,7 @@ Server は、もう一方のメンバーを勝者とする `SelectionResolved` �
 | `update_id` | 最大255文字の string | はい | `UpdateApplied` イベントの `update_id`。 |
 | `result` | ペイロードエンベロープまたは素の blob | はい | ハンドラーの結果。保護された更新には保護された結果が必要（`422 protected_update_result_required`）。 |
 
-完了は、開いているすべての更新に、ほかのコマンドより前に、更新の順で回答します。その後、ワークフローは同じ完了の中で続行します。ハンドラーがスコープをキャンセルする場合は、その更新への回答の直前に `request_scope_cancellation` を置き、完了は回答で終わります。
+完了は、開いているすべての更新に、ほかのコマンドより前に、更新の順で回答します。その後、ワークフローは同じ完了の中で続行します。ハンドラーがスコープをキャンセルする場合は、その更新への回答の直前に、`update_id` でその更新を示した `request_scope_cancellation` を置き、完了は回答で終わります。
 
 | 拒否 | 意味 |
 | --- | --- |
@@ -341,6 +341,7 @@ Worker 機能 `memo_upserts` が必要です。メモが保持できるのは最
 | `scope_id` | 最大255文字の string | はい | `open` ルートの応答で得たスコープ。 |
 | `reason` | 最大1000文字の string | いいえ | |
 | `cleanup_timeout_seconds` | 1〜3600 の整数 | いいえ | クリーンアップの予算。既定は30。 |
+| `update_id` | string | いいえ | 要求するハンドラーの更新。適用済みで、まだ開いている必要があります。そうでなければ `409 scope_cancellation_update_not_open` です。 |
 
 協調 Worker によるクレームが必要です。満たさない場合は、不足しているものを `unavailable` で示した `409 cancellation_scope_membership_unavailable` です。`root` は `409 root_scope_requires_run_cancellation` です。代わりに実行をキャンセルしてください。このバッチより前に開かれていないスコープは `409 operation_scope_not_recorded` です。ほかのメンバーは `422 invalid_scope_cancellation_request` です。
 

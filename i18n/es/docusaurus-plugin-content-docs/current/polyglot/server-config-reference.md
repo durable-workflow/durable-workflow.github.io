@@ -110,7 +110,7 @@ La ejecución sticky no tiene variables de entorno independientes en la imagen d
 
 | Variable | Valor predeterminado | Propósito |
 | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamaño de página predeterminado para las lecturas de historial de los workers. |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamaño de página predeterminado para las lecturas de historial de los workers. Una página también termina a los 8 MiB de payloads, pero siempre contiene al menos un evento. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Máximo tamaño de página respetado en las lecturas de historial de los workers. Cada página contiene de 1 a 1000 eventos. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Segundos que el plano de control espera el resultado de un validador síncrono antes de aceptar una actualización. |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Segundos durante los que un validador conserva el lease de una tarea antes de que un worker de reemplazo con capacidad de validación pueda reintentarlo. |
@@ -150,7 +150,7 @@ Al utilizar el servidor independiente, se aplica otro conjunto de máximos en el
 | Límite | Valor predeterminado | Ajuste | Qué limita |
 |---|---|---|---|
 | Tamaño del cuerpo | 2 MiB | `DW_MAX_PAYLOAD_BYTES` | Total de bytes del cuerpo de la solicitud HTTP, salvo una finalización de tarea de workflow (fila siguiente) |
-| Tamaño de finalización de tarea de workflow | 32 MiB (16 × tamaño del cuerpo) | derivado de `DW_MAX_PAYLOAD_BYTES` | Una solicitud que finaliza una tarea de workflow con comandos. Los argumentos de cada comando siguen respetando el límite por carga útil |
+| Tamaño de finalización de tarea de workflow | 32 MiB (16 × tamaño del cuerpo) | derivado de `DW_MAX_PAYLOAD_BYTES` | Una solicitud que finaliza una tarea de workflow con comandos, o un `checkpoint` de ella. Los argumentos de cada comando siguen respetando el límite por carga útil |
 | Tamaño de memo | 256 KiB | `DW_MAX_MEMO_BYTES` para programaciones, `DW_V2_LIMIT_MEMO_SIZE_BYTES` para ejecuciones | Memo serializado en `POST /workflows` y `POST /schedules` |
 | Número de atributos de búsqueda | 100 | `DW_MAX_SEARCH_ATTRIBUTES` | Atributos de búsqueda personalizados registrados por namespace |
 | Longitud de clave de atributo de búsqueda | 128 bytes | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | Longitud de una clave de atributo de búsqueda al iniciar |

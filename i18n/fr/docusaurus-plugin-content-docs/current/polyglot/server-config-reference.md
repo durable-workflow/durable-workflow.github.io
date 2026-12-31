@@ -125,7 +125,7 @@ L’exécution sticky n’a pas de variables d’environnement propres à l’im
 
 | Variable | Valeur par défaut | Rôle |
 | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Taille de page par défaut pour la lecture d’historique par les workers. |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Taille de page par défaut pour la lecture d’historique par les workers. Une page s'arrête aussi à 8 Mio de payloads, mais elle contient toujours au moins un événement. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Taille de page maximale acceptée pour la lecture d’historique par les workers. Chaque page contient de 1 à 1000 événements. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Secondes pendant lesquelles le plan de contrôle attend le résultat d’un validateur synchrone avant d’accepter une mise à jour. |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Durée en secondes du bail d’une tâche de validation de mise à jour avant qu’un autre worker capable de validation puisse réessayer. |
@@ -165,7 +165,7 @@ Avec le serveur autonome, un ensemble distinct de limites s’applique à l’en
 | Limite | Valeur par défaut | Paramètre | Ce qu’elle plafonne |
 |---|---|---|---|
 | Taille du corps | 2 MiB | `DW_MAX_PAYLOAD_BYTES` | Nombre total d’octets du corps HTTP, sauf pour un achèvement de tâche de workflow (ligne suivante) |
-| Taille d’un achèvement de tâche de workflow | 32 MiB (16 × taille du corps) | dérivée de `DW_MAX_PAYLOAD_BYTES` | Une requête qui achève une tâche de workflow avec des commandes. Les arguments de chaque commande respectent toujours la limite par payload |
+| Taille d’un achèvement de tâche de workflow | 32 MiB (16 × taille du corps) | dérivée de `DW_MAX_PAYLOAD_BYTES` | Une requête qui achève une tâche de workflow avec des commandes, ou un `checkpoint` de celle-ci. Les arguments de chaque commande respectent toujours la limite par payload |
 | Taille du mémo | 256 KiB | `DW_MAX_MEMO_BYTES` pour les planifications, `DW_V2_LIMIT_MEMO_SIZE_BYTES` pour les runs | Mémo sérialisé sur `POST /workflows` et `POST /schedules` |
 | Nombre d’attributs de recherche | 100 | `DW_MAX_SEARCH_ATTRIBUTES` | Attributs personnalisés enregistrés par espace de noms |
 | Longueur de clé d’attribut de recherche | 128 octets | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | Longueur d’une clé d’attribut au démarrage |

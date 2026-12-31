@@ -110,7 +110,7 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 
 | 変数 | 既定値 | 用途 |
 | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker による履歴読み取りの既定ページサイズ。 |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker による履歴読み取りの既定ページサイズ。ページはペイロードが 8 MiB に達したときにも終わりますが、必ず少なくとも1つのイベントを含みます。 |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Worker による履歴読み取りで受け付けるページサイズの上限。どのページも 1～1000 個のイベントを含みます。 |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | 受け付け前の同期 Update バリデーターの結果を、コントロールプレーンが待つ秒数。 |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Update 検証タスクのリースが維持され、代わりの検証対応 Worker が再試行できるようになるまでの秒数。 |

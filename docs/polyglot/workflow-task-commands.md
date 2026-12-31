@@ -336,7 +336,7 @@ Answers an update that is applied and still open. The Server records
 A completion answers every open update, before its other commands and in the
 order of the updates. The workflow then goes on in the same completion. If a
 handler cancels a scope, `request_scope_cancellation` stands directly before
-that update's answer, and the completion ends with the answers.
+that update's answer and names it in `update_id`, and the completion ends with the answers.
 
 | Refusal | Meaning |
 | --- | --- |
@@ -508,6 +508,7 @@ and the run has no open workflow task, a workflow task follows with
 | `scope_id` | string, up to 255 characters | yes | The scope, from the `open` route's answer. |
 | `reason` | string, up to 1000 characters | no | |
 | `cleanup_timeout_seconds` | integer, 1 to 3600 | no | Cleanup budget. Default 30. |
+| `update_id` | string | no | The update whose handler asks. It has to be applied and still open; otherwise `409 scope_cancellation_update_not_open`. |
 
 It needs a claim from a cooperative worker; otherwise
 `409 cancellation_scope_membership_unavailable` with `unavailable` naming

@@ -191,6 +191,7 @@ le maximum est de 1000. Les serveurs peuvent annoncer une autre valeur par
 défaut effective dans le manifeste : préférez lire la capacité publiée plutôt
 que coder l'un de ces nombres en dur. La réponse inclut `has_more` et
 `next_after_sequence` pour la pagination par curseur.
+Une page s'arrête aussi à 8 Mio de payloads, mais elle contient toujours au moins un événement.
 
 L'historique d'un worker peut montrer un événement autrement que l'historique
 propre de l'exécution. Dès que l'historique lu par un worker inclut
@@ -357,6 +358,11 @@ Points de terminaison et corps des requêtes :
 - `POST /api/worker/workflow-tasks/{task_id}/fail` : exige `lease_owner`,
   `workflow_task_attempt` et un objet `failure` contenant `message`
   (obligatoire), plus `type` et `stack_trace` facultatifs.
+  Si les arguments d'un signal ne conviennent pas au workflow, mettez
+  `invalid_signal_arguments` dans `failure.reason` et la séquence de son
+  `SignalReceived` dans `failure.sequence`. Le Server rejette alors le signal, et
+  l'exécution continue sans lui. Faites-le seulement à la première lecture du
+  signal, et seulement si le workflow n'a rien enregistré depuis.
 
 Exemple de requête de finalisation :
 

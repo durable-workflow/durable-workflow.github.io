@@ -114,7 +114,7 @@ do {
 } while ($page['has_more']);
 ```
 
-El tamaño predeterminado es 500 eventos (coincide con `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` y `default_history_page_size` publicado por el servidor); el máximo es 1000. El servidor puede anunciar otro valor predeterminado efectivo en el manifiesto, así que prefiere la capacidad publicada a fijar cualquiera de esos números. La respuesta incluye `has_more` y `next_after_sequence` para paginar por cursor.
+El tamaño predeterminado es 500 eventos (coincide con `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` y `default_history_page_size` publicado por el servidor); el máximo es 1000. El servidor puede anunciar otro valor predeterminado efectivo en el manifiesto, así que prefiere la capacidad publicada a fijar cualquiera de esos números. La respuesta incluye `has_more` y `next_after_sequence` para paginar por cursor. Una página también termina a los 8 MiB de payloads, pero siempre contiene al menos un evento.
 
 El historial de un worker puede mostrar un evento de forma distinta al historial propio de la ejecución. Cuando el historial que lee un worker incluye la aplicación de una señal, el evento `SignalReceived` de esa señal lleva un miembro más en el payload, `workflow_sequence`. Contiene la secuencia del evento `SignalApplied` que aplicó la señal. El evento almacenado nunca cambia, y la ruta del historial de la ejecución y la exportación del historial lo muestran sin el miembro. Una vez presente, el miembro nunca cambia. Un worker que compara un `SignalReceived` en caché con una página nueva debe tratar ambas formas como el mismo evento. La regla es `x-durable-workflow-signal-received-late-sequence` en el [OpenAPI del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
@@ -233,7 +233,7 @@ Endpoints y cuerpos:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete`: requiere `lease_owner`, `workflow_task_attempt` y un array no vacío `commands`. Consulta [Tipos de comando](#command-types) para sus estructuras.
 - `POST /api/worker/workflow-tasks/{task_id}/heartbeat`: requiere `lease_owner` y `workflow_task_attempt`. Devuelve el vencimiento renovado y el estado actual de ejecución.
-- `POST /api/worker/workflow-tasks/{task_id}/fail`: requiere `lease_owner`, `workflow_task_attempt` y `failure` con `message` obligatorio y `type` y `stack_trace` opcionales.
+- `POST /api/worker/workflow-tasks/{task_id}/fail`: requiere `lease_owner`, `workflow_task_attempt` y `failure` con `message` obligatorio y `type` y `stack_trace` opcionales. Si los argumentos de una señal no encajan con el workflow, pon `invalid_signal_arguments` en `failure.reason` y la secuencia de su `SignalReceived` en `failure.sequence`. El Server rechaza entonces la señal y la ejecución continúa sin ella. Hazlo solo en la primera lectura de la señal, y solo si el workflow no ha registrado nada desde entonces.
 
 Ejemplo de finalización:
 

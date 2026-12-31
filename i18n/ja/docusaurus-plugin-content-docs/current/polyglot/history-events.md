@@ -228,7 +228,7 @@ Worker が待機中の操作にキャンセルを配信するとき、または�
 
 [`request_scope_cancellation`](./workflow-task-commands.md#request_scope_cancellation) がコマンドのステップとして書き込みます。
 
-ペイロード: `schema: "durable-workflow.scope-cancellation-request/v1"`、`workflow_run_id`、`sequence`、`scope_id`、`request_outcome`（`accepted` または `existing`）、`request_id`、`request_history_event_id`、`reason`、`cleanup_timeout_seconds`。`accepted` の要求は、実行に開いたワークフロータスクがなければ、ワークフロータスクを与えます。
+ペイロード: `schema: "durable-workflow.scope-cancellation-request/v1"`、`workflow_run_id`、`sequence`、`scope_id`、`request_outcome`（`accepted` または `existing`）、`request_id`、`request_history_event_id`、`reason`、`cleanup_timeout_seconds`、更新のハンドラーが要求した場合は `update_id`。`accepted` の要求は、実行に開いたワークフロータスクがなければ、ワークフロータスクを与えます。
 
 ### `CancellationScopeRequested` {#cancellationscoperequested}
 
@@ -357,9 +357,14 @@ Server がワークフロータスクを渡すとき、それまでに届いて�
 
 ### `SignalRejected` {#signalrejected}
 
-実行が閉じるときに、受信したが一度も適用しなかったシグナルごとに一度書き込まれます。受け入れ時に拒否されたシグナルはここには記録されません。
+ワークフローが受け取らないシグナルについて書き込まれます。次の2つの場合があります。
 
-ペイロード: `workflow_command_id`、`signal_id`、`signal_name`、`signal_wait_id`、`command_sequence`、`rejection_reason: "run_closed_before_signal_applied"`、`terminal_reason`（`completed`、`continued`、`failed`、`cancelled`、`terminated` または `timed_out`）。
+- **シグナルを適用する前に実行が閉じた場合。** `rejection_reason` は `run_closed_before_signal_applied`、`terminal_reason` は `completed`、`continued`、`failed`、`cancelled`、`terminated` または `timed_out` です。
+- **シグナルがワークフローに合わないと Worker が報告した場合。** `rejection_reason` は `invalid_signal_arguments` で、`withdrawn_history_sequences` は無効になったイベントを示します。リプレイではこれらのイベントを除きます。
+
+受け入れ時に拒否されたシグナルはここには記録されません。
+
+ペイロード: `workflow_command_id`、`signal_id`、`signal_name`、`signal_wait_id`、`command_sequence`、`rejection_reason`、および `terminal_reason` または `withdrawn_history_sequences`。
 
 ### `SignalWaitOpened` {#signalwaitopened}
 

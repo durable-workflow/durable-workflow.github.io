@@ -479,6 +479,10 @@ einer [Service-Operation](../polyglot/service-operations.md).
 | `invalid_signal_arguments` | Anzahl oder Typen der Argumente stimmen nicht. |
 | `structural_limit_exceeded` | Zu viele Signale warten, oder dieses ist zu groß. Siehe [Strukturelle Grenzen](../constraints/structural-limits.md#pending-signals-and-updates). |
 
+Verschlüsselte Argumente kann der Server nicht prüfen. Passen sie nicht, merkt es der
+Worker, wenn er das Signal liest. Der Server zeichnet es dann als `SignalRejected`
+auf, und der Workflow geht weiter, als wäre es nicht gekommen.
+
 Endet ein Workflow normal, bekommt er vorher noch jedes Signal, das er nicht
 gesehen hat. Schlägt er fehl oder wird er abgebrochen, werden solche Signale als
 `SignalRejected` aufgezeichnet. Nach [Continue-as-new](./continue-as-new.md)

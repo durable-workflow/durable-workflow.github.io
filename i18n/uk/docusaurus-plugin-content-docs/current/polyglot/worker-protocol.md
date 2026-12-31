@@ -187,6 +187,7 @@ do {
 в worker-protocol manifest, тому читайте capability замість жорсткого
 задання числа. Відповідь містить `has_more` та `next_after_sequence`
 для cursor pagination.
+Сторінка також закінчується на 8 MiB payload-ів, але завжди містить щонайменше одну подію.
 
 Історія worker-а може показувати одну подію інакше, ніж власна історія
 запуску. Щойно історія, яку читає worker, містить застосування signal-у, подія
@@ -351,6 +352,11 @@ Endpoints і тіла запитів:
 - `POST /api/worker/workflow-tasks/{task_id}/fail` — потребує
   `lease_owner`, `workflow_task_attempt` та об'єкта `failure`
   з обов'язковим `message` і необов'язковими `type` та `stack_trace`.
+  Якщо аргументи сигналу не підходять до workflow, задайте
+  `failure.reason` значення `invalid_signal_arguments`, а `failure.sequence` —
+  послідовність його `SignalReceived`. Тоді Server відхиляє сигнал, і запуск
+  продовжується без нього. Робіть це лише під час першого читання сигналу й лише
+  якщо workflow відтоді нічого не записав.
 
 Приклад запиту complete:
 

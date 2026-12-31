@@ -476,6 +476,10 @@ signal (`rejected`). Це не помилка, яка зупиняє ваш work
 | `invalid_signal_arguments` | Кількість або типи аргументів неправильні. |
 | `structural_limit_exceeded` | Забагато signal-ів очікують, або цей завеликий. Див. [Структурні обмеження](../constraints/structural-limits.md#pending-signals-and-updates). |
 
+Server не може перевірити зашифровані аргументи. Якщо вони не підходять, воркер виявляє
+це, коли читає signal. Тоді Server записує його як `SignalRejected`, і workflow
+продовжується так, ніби signal не надходив.
+
 Workflow, який завершується нормально, спершу отримує кожен signal, якого ще не
 бачив. Якщо він зазнає невдачі або його скасовано, signal-и, яких він не бачив,
 записуються як `SignalRejected`. Після [continue-as-new](./continue-as-new.md)

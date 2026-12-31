@@ -114,7 +114,7 @@ do {
 } while ($page['has_more']);
 ```
 
-默认每页 500 个事件，与 `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` 以及服务器在 Worker 协议能力中发布的 `default_history_page_size` 一致；最大为 1000。服务器可通过 Worker 协议清单声明不同的有效默认值，因此应优先读取已发布能力，不要硬编码任一数值。响应包含 `has_more` 和 `next_after_sequence`，用于基于游标的分页。
+默认每页 500 个事件，与 `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` 以及服务器在 Worker 协议能力中发布的 `default_history_page_size` 一致；最大为 1000。服务器可通过 Worker 协议清单声明不同的有效默认值，因此应优先读取已发布能力，不要硬编码任一数值。响应包含 `has_more` 和 `next_after_sequence`，用于基于游标的分页。负载达到 8 MiB 时，一页也会结束，但每页至少包含一个事件。
 
 Worker 的历史可能与运行自身的历史以不同形式显示同一个事件。一旦 Worker 读取的历史包含某个信号的应用，该信号的 `SignalReceived` 事件就会在 payload 中多带一个成员 `workflow_sequence`，其值为应用该信号的 `SignalApplied` 事件的序号。已存储的事件从不改变，运行的历史路由和历史导出显示的事件不含该成员。该成员一旦出现就不再改变。将缓存的 `SignalReceived` 与新页面比较的 Worker 必须把两种形式视为同一事件。该规则见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-signal-received-late-sequence`。
 
@@ -233,7 +233,7 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，且不重试该任�
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete`：要求 `lease_owner`、`workflow_task_attempt` 和非空 `commands` 数组。命令结构见[命令类型](#command-types)。
 - `POST /api/worker/workflow-tasks/{task_id}/heartbeat`：要求 `lease_owner` 和 `workflow_task_attempt`，返回续期后的租约到期时间及当前运行状态。
-- `POST /api/worker/workflow-tasks/{task_id}/fail`：要求 `lease_owner`、`workflow_task_attempt`，以及包含必填 `message`、可选 `type` 和 `stack_trace` 的 `failure` 对象。
+- `POST /api/worker/workflow-tasks/{task_id}/fail`：要求 `lease_owner`、`workflow_task_attempt`，以及包含必填 `message`、可选 `type` 和 `stack_trace` 的 `failure` 对象。如果信号的参数不适合工作流，请将 `failure.reason` 设为 `invalid_signal_arguments`，并将 `failure.sequence` 设为其 `SignalReceived` 的序列号。Server 随后会拒绝该信号，运行会在没有它的情况下继续。只能在首次读取该信号时这样做，并且工作流在此之后不能记录过任何内容。
 
 完成请求示例：
 

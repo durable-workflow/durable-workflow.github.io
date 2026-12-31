@@ -22,6 +22,7 @@ konfigurierten Grenze.
 | `pending_signal_count` | 5.000 | `DW_V2_LIMIT_PENDING_SIGNALS` | Empfangene Signale, die der Lauf noch nicht angewendet hat |
 | `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | Angenommene Updates, die der Lauf noch nicht abgeschlossen hat |
 | `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | Einen serialisierten Payload |
+| Verschachtelung eines Payloads | 1.024 Ebenen | Fest | Ineinander liegende Listen und Maps in einem Payload |
 | `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | Die kodierte Memo-Map eines Laufs |
 | `history_transaction_size` | 5.000 Ereignisse | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | Historienereignisse, die ein Workflow-Task-Abschluss schreibt |
 | `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | Historien-Bytes, die ein Workflow-Task-Abschluss schreibt; der Standard ist das Vierfache der Größengrenze für Abschlüsse |
@@ -103,6 +104,7 @@ kodiert bis zu 10.240 Bytes und insgesamt 65.536 Bytes. `memo_size` misst die
 kodierte Map einschließlich der Schlüssel und kann die Gesamtgrenze nur
 verschärfen. Beim Standardwert von 256 KiB greift zuerst die feste
 Gesamtgrenze.
+Ein Wert darf höchstens 24 Listen und Maps ineinander enthalten.
 
 Ein Start oder ein `upsert_memo`-Befehl aus Workflow-Code wird gegen das Memo
 geprüft, das der Schreibvorgang am Lauf hinterlassen würde, bevor etwas

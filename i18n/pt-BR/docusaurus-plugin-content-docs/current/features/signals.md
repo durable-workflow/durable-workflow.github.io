@@ -476,6 +476,10 @@ serviço](../polyglot/service-operations.md).
 | `invalid_signal_arguments` | O número ou os tipos dos argumentos estão errados. |
 | `structural_limit_exceeded` | Há sinais demais esperando, ou este é grande demais. Consulte [Limites estruturais](../constraints/structural-limits.md#pending-signals-and-updates). |
 
+O Server não consegue verificar argumentos criptografados. Se eles não servirem, o
+worker descobre isso ao ler o sinal. O Server então o registra como `SignalRejected`,
+e o workflow continua como se ele não tivesse chegado.
+
 Um workflow que termina normalmente recebe antes todos os sinais que ainda não
 viu. Se ele falha ou é cancelado, os sinais que não viu são registrados como
 `SignalRejected`. Depois de um [continue-as-new](./continue-as-new.md), eles vão

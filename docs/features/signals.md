@@ -471,6 +471,10 @@ This works within one namespace. To reach another one, use a
 | `invalid_signal_arguments` | The number or types of the arguments are wrong. |
 | `structural_limit_exceeded` | Too many signals are waiting, or this one is too large. See [Structural Limits](../constraints/structural-limits.md#pending-signals-and-updates). |
 
+The Server can't check encrypted arguments. If they don't fit, the worker finds out
+when it reads the signal. The Server then records it as `SignalRejected`, and the
+workflow goes on as if it hadn't come.
+
 A workflow that ends normally first gets every signal it hasn't seen. If it fails
 or is cancelled, signals it hasn't seen are recorded as `SignalRejected`. After
 [continue-as-new](./continue-as-new.md), they go to the new run.

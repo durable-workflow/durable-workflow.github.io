@@ -407,8 +407,9 @@ comme étape de la commande.
 
 Charge utile : `schema: "durable-workflow.scope-cancellation-request/v1"`,
 `workflow_run_id`, `sequence`, `scope_id`, `request_outcome` (`accepted` ou
-`existing`), `request_id`, `request_history_event_id`, `reason` et
-`cleanup_timeout_seconds`. Une demande `accepted` donne une tâche de workflow
+`existing`), `request_id`, `request_history_event_id`, `reason`,
+`cleanup_timeout_seconds` et, si le gestionnaire d'une mise à jour l'a demandé,
+`update_id`. Une demande `accepted` donne une tâche de workflow
 à l'exécution quand celle-ci n'en a aucune d'ouverte.
 
 ### `CancellationScopeRequested` {#cancellationscoperequested}
@@ -658,15 +659,21 @@ de groupe. Les arguments se trouvent dans le `SignalReceived` de même `signal_i
 
 ### `SignalRejected` {#signalrejected}
 
-Écrit quand une exécution se ferme, une fois pour chaque signal qu'elle a
-reçu sans jamais l'appliquer. Un signal refusé à l'admission n'est pas
-enregistré ici.
+Écrit pour un signal que le workflow ne reçoit pas. Il y a deux cas :
+
+- **L'exécution s'est fermée avant d'appliquer le signal.** `rejection_reason`
+  vaut `run_closed_before_signal_applied`, et `terminal_reason` vaut
+  `completed`, `continued`, `failed`, `cancelled`, `terminated` ou `timed_out`.
+- **Un worker a signalé que le signal ne convient pas au workflow.**
+  `rejection_reason` vaut `invalid_signal_arguments`, et
+  `withdrawn_history_sequences` liste les événements qui ne comptent plus. Un
+  rejeu les ignore.
+
+Un signal refusé à l'admission n'est pas enregistré ici.
 
 Charge utile : `workflow_command_id`, `signal_id`, `signal_name`,
-`signal_wait_id`, `command_sequence`,
-`rejection_reason: "run_closed_before_signal_applied"` et `terminal_reason`
-(`completed`, `continued`, `failed`, `cancelled`, `terminated` ou
-`timed_out`).
+`signal_wait_id`, `command_sequence`, `rejection_reason`, et
+`terminal_reason` ou `withdrawn_history_sequences`.
 
 ### `SignalWaitOpened` {#signalwaitopened}
 

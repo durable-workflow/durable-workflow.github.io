@@ -22,6 +22,7 @@ limite lisible par une machine, la valeur actuelle et la limite configurée.
 | `pending_signal_count` | 5 000 | `DW_V2_LIMIT_PENDING_SIGNALS` | Signaux reçus que l’exécution n’a pas encore appliqués |
 | `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | Mises à jour acceptées que l’exécution n’a pas encore closes |
 | `payload_size` | 2 Mio | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | Une charge utile sérialisée |
+| Imbrication d’une charge utile | 1 024 niveaux | Fixe | Listes et maps imbriquées dans une charge utile |
 | `memo_size` | 256 Kio | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | La map de mémo encodée d’une exécution |
 | `history_transaction_size` | 5 000 événements | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | Événements d’historique qu’écrit une complétion de tâche de workflow |
 | `history_transaction_bytes` | 128 Mio | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | Octets d’historique qu’écrit une complétion de tâche de workflow ; la valeur par défaut vaut quatre fois la limite de taille de complétion |
@@ -100,6 +101,7 @@ Le mémo d’une exécution a des plafonds fixes : au plus 100 clés, chaque val
 jusqu’à 10 240 octets une fois encodée, et 65 536 octets au total. `memo_size`
 mesure la map encodée, clés comprises, et ne peut que resserrer le total. Avec
 sa valeur par défaut de 256 Kio, c’est le total fixe qui s’applique en premier.
+Une valeur peut imbriquer au plus 24 listes et maps.
 
 Un démarrage, ou une commande `upsert_memo` émise par le code de workflow, est
 vérifié par rapport au mémo que l’écriture laisserait sur l’exécution, avant

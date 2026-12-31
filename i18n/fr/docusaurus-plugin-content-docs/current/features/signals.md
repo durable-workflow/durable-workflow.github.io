@@ -480,6 +480,10 @@ utilisez une [opération de service](../polyglot/service-operations.md).
 | `invalid_signal_arguments` | Le nombre ou les types des arguments sont incorrects. |
 | `structural_limit_exceeded` | Trop de signaux sont en attente, ou celui-ci est trop volumineux. Consultez [Limites structurelles](../constraints/structural-limits.md#pending-signals-and-updates). |
 
+Le Server ne peut pas vérifier les arguments chiffrés. S’ils ne conviennent pas, le
+worker le découvre en lisant le signal. Le Server l’enregistre alors comme
+`SignalRejected`, et le workflow continue comme s’il n’était pas arrivé.
+
 Un workflow qui se termine normalement reçoit d’abord tous les signaux qu’il n’a
 pas vus. S’il échoue ou est annulé, les signaux qu’il n’a pas vus sont
 enregistrés comme `SignalRejected`. Après

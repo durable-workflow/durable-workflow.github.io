@@ -177,7 +177,7 @@ do {
 } while ($page['has_more']);
 ```
 
-Die Standardseitengröße ist 500 Ereignisse, entsprechend `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` und dem vom Server in seinen Worker-Protokollfähigkeiten veröffentlichten `default_history_page_size`. Das Maximum ist 1000. Server können im Worker-Protokollmanifest einen anderen wirksamen Standard melden. Lesen Sie daher bevorzugt die veröffentlichte Fähigkeit, statt eine der Zahlen fest zu codieren. Die Antwort enthält `has_more` und `next_after_sequence` für Cursor-basierte Seitennavigation.
+Die Standardseitengröße ist 500 Ereignisse, entsprechend `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` und dem vom Server in seinen Worker-Protokollfähigkeiten veröffentlichten `default_history_page_size`. Das Maximum ist 1000. Server können im Worker-Protokollmanifest einen anderen wirksamen Standard melden. Lesen Sie daher bevorzugt die veröffentlichte Fähigkeit, statt eine der Zahlen fest zu codieren. Die Antwort enthält `has_more` und `next_after_sequence` für Cursor-basierte Seitennavigation. Eine Seite endet auch bei 8 MiB an Payloads, enthält aber immer mindestens ein Ereignis.
 
 Die Historie eines Workers kann ein Ereignis anders zeigen als die Historie
 des Laufs selbst. Sobald die Historie, die ein Worker liest, die Anwendung
@@ -322,6 +322,11 @@ Anfrageendpunkte und -inhalte:
 - `POST /api/worker/workflow-tasks/{task_id}/fail`: benötigt `lease_owner`,
   `workflow_task_attempt` und ein `failure`-Objekt mit `message` (Pflicht)
   sowie optional `type` und `stack_trace`.
+  Passen die Argumente eines Signals nicht zum Workflow, setzen Sie
+  `failure.reason` auf `invalid_signal_arguments` und `failure.sequence` auf die
+  Sequenz seines `SignalReceived`. Der Server lehnt das Signal dann ab, und der
+  Lauf geht ohne es weiter. Tun Sie das nur beim ersten Lesen des Signals und
+  nur, wenn der Workflow seitdem nichts aufgezeichnet hat.
 
 Beispiel einer Abschlussanfrage:
 

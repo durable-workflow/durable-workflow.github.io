@@ -21,6 +21,7 @@ current value and the configured limit.
 | `pending_signal_count` | 5,000 | `DW_V2_LIMIT_PENDING_SIGNALS` | Received signals the run has not applied yet |
 | `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | Accepted updates the run has not closed yet |
 | `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | One serialized payload |
+| Payload nesting | 1,024 levels | Fixed | Lists and maps inside one another in one payload |
 | `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | A run's encoded memo map |
 | `history_transaction_size` | 5,000 events | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | History events one workflow-task completion writes |
 | `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | History bytes one workflow-task completion writes; the default is four times the completion size limit |
@@ -94,6 +95,7 @@ A run's memo has fixed caps: at most 100 keys, each value up to 10,240 bytes
 when encoded, and 65,536 bytes in total. `memo_size` measures the encoded map,
 keys included, and can only tighten the total. At its 256 KiB default the
 fixed total applies first.
+A value may nest at most 24 lists and maps.
 
 A start, or an `upsert_memo` command from workflow code, is checked against
 the memo the write would leave on the run, before anything is written. A memo
