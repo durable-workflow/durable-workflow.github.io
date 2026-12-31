@@ -184,6 +184,7 @@ publicado nas capacidades); o máximo é 1000. Servidores podem anunciar um
 padrão efetivo diferente no manifesto, portanto prefira ler a capacidade
 publicada a fixar qualquer número no código. A resposta inclui `has_more` e
 `next_after_sequence` para paginação por cursor.
+Uma página também termina em 8 MiB de payloads, mas sempre contém pelo menos um evento.
 
 O histórico de um worker pode mostrar um evento de forma diferente do
 histórico da própria execução. Quando o histórico que um worker lê inclui a
@@ -348,6 +349,11 @@ Endpoints e corpos de requisição:
 - `POST /api/worker/workflow-tasks/{task_id}/fail`: exige `lease_owner`,
   `workflow_task_attempt` e objeto `failure` com `message` obrigatório e
   `type` e `stack_trace` opcionais.
+  Se os argumentos de um sinal não servirem para o workflow, defina
+  `failure.reason` como `invalid_signal_arguments` e `failure.sequence` como a
+  sequência do seu `SignalReceived`. O Server então rejeita o sinal, e a execução
+  continua sem ele. Faça isso apenas na primeira leitura do sinal, e apenas se o
+  workflow não tiver registrado nada desde então.
 
 Exemplo de requisição de conclusão:
 

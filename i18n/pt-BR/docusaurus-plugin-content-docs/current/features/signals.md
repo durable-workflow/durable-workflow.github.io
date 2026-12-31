@@ -65,7 +65,7 @@ func Register(registry *worker.Registry) error {
 		return err
 	}
 	// Declares the signal, so the Server admits it for this workflow type.
-	return worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil })
+	return worker.RegisterSignal(registry, ApproveOrder, Approve, nil)
 }
 
 func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt, error) {
@@ -165,7 +165,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         Ok(json!(format!("{order_id} approved by {approved_by}")))
     });
     // Declares the signal, so the Server admits it for this workflow type.
-    worker.declare_workflow_signals("orders.approval", &["approve"])
+    worker.declare_workflow_signal::<(String,)>("orders.approval", "approve")
 }
 
 async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
@@ -475,6 +475,10 @@ serviço](../polyglot/service-operations.md).
 | `unknown_signal` | O workflow não declara este sinal. Vale o código do worker que concluiu a última tarefa de workflow da execução. |
 | `invalid_signal_arguments` | O número ou os tipos dos argumentos estão errados. |
 | `structural_limit_exceeded` | Há sinais demais esperando, ou este é grande demais. Consulte [Limites estruturais](../constraints/structural-limits.md#pending-signals-and-updates). |
+
+O Server não consegue verificar argumentos criptografados. Se eles não servirem, o
+worker descobre isso ao ler o sinal. O Server então o registra como `SignalRejected`,
+e o workflow continua como se ele não tivesse chegado.
 
 Um workflow que termina normalmente recebe antes todos os sinais que ainda não
 viu. Se ele falha ou é cancelado, os sinais que não viu são registrados como

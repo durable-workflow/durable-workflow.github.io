@@ -347,7 +347,7 @@ Répond à une mise à jour appliquée et encore ouverte. Le Server enregistre
 Une finalisation répond à chaque mise à jour ouverte, avant ses autres commandes et
 dans l'ordre des mises à jour. Le workflow continue ensuite dans la même
 finalisation. Si un gestionnaire annule une portée, `request_scope_cancellation` se
-place juste avant la réponse à cette mise à jour, et la finalisation se termine par
+place juste avant la réponse à cette mise à jour et la nomme dans `update_id`, et la finalisation se termine par
 les réponses.
 
 | Refus | Signification |
@@ -526,6 +526,7 @@ avec `resume_source_kind: "cancellation_scope_request"`.
 | `scope_id` | chaîne, jusqu'à 255 caractères | oui | La portée, issue de la réponse de la route `open`. |
 | `reason` | chaîne, jusqu'à 1000 caractères | non | |
 | `cleanup_timeout_seconds` | entier, de 1 à 3600 | non | Budget de nettoyage. 30 par défaut. |
+| `update_id` | chaîne | non | La mise à jour dont le gestionnaire fait la demande. Elle doit être appliquée et encore ouverte ; sinon `409 scope_cancellation_update_not_open`. |
 
 Elle nécessite une réclamation par un worker
 coopératif ; sinon `409 cancellation_scope_membership_unavailable`, avec

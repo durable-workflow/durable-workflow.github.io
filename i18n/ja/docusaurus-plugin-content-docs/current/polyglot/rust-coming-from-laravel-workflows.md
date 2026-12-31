@@ -64,7 +64,7 @@ worker.register_typed_workflow("expenses.approve", |ctx, expense: Expense| async
 
     Ok(decision.is_none())
 });
-worker.declare_workflow_signals("expenses.approve", &["decide"])?;
+worker.declare_workflow_signal::<(Decision,)>("expenses.approve", "decide")?;
 ```
 
 ```rust

@@ -20,6 +20,7 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 | `pending_signal_count` | 5,000 | `DW_V2_LIMIT_PENDING_SIGNALS` | 受信したものの、実行がまだ適用していないシグナル |
 | `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | 受け付けたものの、実行がまだ閉じていない更新 |
 | `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | シリアライズされた一つのペイロード |
+| ペイロードのネスト | 1,024 段 | 固定 | 一つのペイロードの中で入れ子になったリストとマップ |
 | `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | 実行のエンコードされたメモのマップ |
 | `history_transaction_size` | 5,000 イベント | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | 一つのワークフロータスクの完了が書き込む履歴イベント |
 | `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | 一つのワークフロータスクの完了が書き込む履歴のバイト数。既定値は完了サイズの上限の 4 倍です |
@@ -88,6 +89,7 @@ SDK は名前空間のしきい値を超えるペイロードをアップロー�
 実行のメモには固定の上限があります。キーは最大 100 個、各値はエンコード後に最大 10,240 バイト、
 合計で 65,536 バイトです。`memo_size` はキーを含むエンコードされたマップを測り、合計を厳しく
 することしかできません。既定値の 256 KiB では、固定の合計が先に適用されます。
+一つの値の中でネストできるリストとマップは最大 24 段です。
 
 開始、またはワークフローコードからの `upsert_memo` コマンドは、何かを書き込む前に、その書き込みの
 結果として実行に残るメモに対して確認されます。`memo_size` を超えるメモは `422`、

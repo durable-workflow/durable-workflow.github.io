@@ -117,7 +117,7 @@ func Register(registry *worker.Registry) error {
 			}
 			return *notes, nil
 		}),
-		worker.RegisterSignal(registry, CollectOrder, CloseOrder, func(workflow.Context, dw.Unit) error { return nil }),
+		worker.RegisterSignal(registry, CollectOrder, CloseOrder, nil),
 		// Runs at the workflow's durable wait and returns the update's result.
 		worker.RegisterUpdate(registry, CollectOrder, AddNote, func(ctx workflow.Context, note Note) (int, error) {
 			notes := ctx.Value(notesKey{}).(*[]string)
@@ -284,7 +284,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         let notes: Vec<Value> = ctx.updates("add-note")?.into_iter().map(|arguments| arguments[0].clone()).collect();
         Ok(json!(notes))
     });
-    worker.declare_workflow_signals("orders.collect", &["close"])?;
+    worker.declare_workflow_signal::<()>("orders.collect", "close")?;
     // Runs once for a newly accepted update and returns its result.
     worker.register_update("orders.collect", "add-note", |_ctx: QueryContext, args| async move {
         Ok(json!({"note": args[0]}))

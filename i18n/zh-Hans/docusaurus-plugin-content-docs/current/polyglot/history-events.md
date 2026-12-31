@@ -228,7 +228,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 由 [`request_scope_cancellation`](./workflow-task-commands.md#request_scope_cancellation) 作为该命令的步骤写入。
 
-负载：`schema: "durable-workflow.scope-cancellation-request/v1"`、`workflow_run_id`、`sequence`、`scope_id`、`request_outcome`（`accepted` 或 `existing`）、`request_id`、`request_history_event_id`、`reason` 和 `cleanup_timeout_seconds`。`accepted` 请求在运行没有打开的工作流任务时给运行一个工作流任务。
+负载：`schema: "durable-workflow.scope-cancellation-request/v1"`、`workflow_run_id`、`sequence`、`scope_id`、`request_outcome`（`accepted` 或 `existing`）、`request_id`、`request_history_event_id`、`reason`、`cleanup_timeout_seconds`，如果由更新的处理器请求，还有 `update_id`。`accepted` 请求在运行没有打开的工作流任务时给运行一个工作流任务。
 
 ### `CancellationScopeRequested` {#cancellationscoperequested}
 
@@ -357,9 +357,14 @@ Server 发出工作流任务时，为此前到达且由运行接收的每个信�
 
 ### `SignalRejected` {#signalrejected}
 
-在运行关闭时，为它收到但从未应用的每个信号各写入一次。在准入时被拒绝的信号不在此记录。
+为工作流收不到的信号写入。有两种情况：
 
-负载：`workflow_command_id`、`signal_id`、`signal_name`、`signal_wait_id`、`command_sequence`、`rejection_reason: "run_closed_before_signal_applied"` 和 `terminal_reason`（`completed`、`continued`、`failed`、`cancelled`、`terminated` 或 `timed_out`）。
+- **运行在应用该信号之前关闭。** `rejection_reason` 为 `run_closed_before_signal_applied`，`terminal_reason` 为 `completed`、`continued`、`failed`、`cancelled`、`terminated` 或 `timed_out`。
+- **Worker 报告该信号不适合工作流。** `rejection_reason` 为 `invalid_signal_arguments`，`withdrawn_history_sequences` 列出不再有效的事件。重放时会略过这些事件。
+
+在准入时被拒绝的信号不在此记录。
+
+负载：`workflow_command_id`、`signal_id`、`signal_name`、`signal_wait_id`、`command_sequence`、`rejection_reason`，以及 `terminal_reason` 或 `withdrawn_history_sequences`。
 
 ### `SignalWaitOpened` {#signalwaitopened}
 

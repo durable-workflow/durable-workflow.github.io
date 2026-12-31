@@ -176,7 +176,9 @@ para um worker que só lê JSON:
    lease dura no máximo 60 segundos, e menos se a limpeza terminar antes. Sem a renovação, o Server inicia a
    atividade de novo enquanto ela ainda está rodando. Envie também `/heartbeat`
    se o workflow definiu um timeout de heartbeat.
-6. **Mantenha a ordem dos membros de um mapa,** ao ler e ao escrever. Não os
+6. **Leia todas as páginas do histórico,** até que `next_history_page_token` seja
+   `null`.
+7. **Mantenha a ordem dos membros de um mapa,** ao ler e ao escrever. Não os
    ordene.
 
 Um valor tem esta forma, com um nome para cada tipo:

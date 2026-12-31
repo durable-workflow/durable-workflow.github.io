@@ -224,7 +224,7 @@ Server 要求已记录一个胜出者为另一成员的 `SelectionResolved`，�
 | `update_id` | 字符串，最多 255 个字符 | 是 | `UpdateApplied` 事件的 `update_id`。 |
 | `result` | 负载封装或裸 blob | 是 | 处理器的结果。受保护的更新需要受保护的结果（`422 protected_update_result_required`）。 |
 
-一次完成会按更新的顺序，在其他命令之前应答每个打开的更新。之后工作流在同一次完成中继续。如果处理器取消了某个作用域，`request_scope_cancellation` 紧接在该更新的应答之前，并且该次完成以应答结尾。
+一次完成会按更新的顺序，在其他命令之前应答每个打开的更新。之后工作流在同一次完成中继续。如果处理器取消了某个作用域，`request_scope_cancellation` 紧接在该更新的应答之前，用 `update_id` 指明该更新，并且该次完成以应答结尾。
 
 | 拒绝 | 含义 |
 | --- | --- |
@@ -341,6 +341,7 @@ workflow_memo_updates_unavailable`。
 | `scope_id` | 字符串，最多 255 个字符 | 是 | 作用域，来自 `open` 路由的应答。 |
 | `reason` | 字符串，最多 1000 个字符 | 否 | |
 | `cleanup_timeout_seconds` | 整数，1 到 3600 | 否 | 清理时间预算。默认 30。 |
+| `update_id` | 字符串 | 否 | 发出请求的处理器所属的更新。它必须已应用且仍然打开；否则返回 `409 scope_cancellation_update_not_open`。 |
 
 它需要来自协作式 Worker 的认领；否则返回 `409 cancellation_scope_membership_unavailable`，其中 `unavailable` 指出缺少的内容。`root` 返回 `409 root_scope_requires_run_cancellation`；请改为取消运行。在本批次之前未打开的作用域返回 `409 operation_scope_not_recorded`。其他任何成员返回 `422 invalid_scope_cancellation_request`。
 

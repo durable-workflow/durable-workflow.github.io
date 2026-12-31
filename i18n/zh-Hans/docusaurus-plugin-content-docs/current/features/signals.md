@@ -63,7 +63,7 @@ func Register(registry *worker.Registry) error {
 		return err
 	}
 	// Declares the signal, so the Server admits it for this workflow type.
-	return worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil })
+	return worker.RegisterSignal(registry, ApproveOrder, Approve, nil)
 }
 
 func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt, error) {
@@ -163,7 +163,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         Ok(json!(format!("{order_id} approved by {approved_by}")))
     });
     // Declares the signal, so the Server admits it for this workflow type.
-    worker.declare_workflow_signals("orders.approval", &["approve"])
+    worker.declare_workflow_signal::<(String,)>("orders.approval", "approve")
 }
 
 async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
@@ -454,6 +454,8 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 | `unknown_signal` | 工作流没有声明该信号。以完成该运行最近一个工作流任务的 Worker 的代码为准。 |
 | `invalid_signal_arguments` | 参数的数量或类型有误。 |
 | `structural_limit_exceeded` | 等待处理的信号过多，或这个信号太大。参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates)。 |
+
+Server 无法检查加密的参数。如果参数不合适，Worker 会在读取信号时发现。Server 随后将该信号记录为 `SignalRejected`，工作流会像没有收到它一样继续。
 
 正常完成的工作流会先收到所有还没看到的信号。如果工作流失败或被取消，它没看到的信号会记录为 `SignalRejected`。执行 [continue-as-new](./continue-as-new.md) 之后，这些信号会转到新的运行。
 

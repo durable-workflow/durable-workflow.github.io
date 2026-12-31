@@ -352,7 +352,7 @@ Beantwortet ein Update, das angewendet und noch offen ist. Der Server zeichnet
 Ein Abschluss beantwortet jedes offene Update, vor seinen anderen Befehlen und in
 der Reihenfolge der Updates. Danach läuft der Workflow im selben Abschluss
 weiter. Bricht ein Handler einen Bereich ab, steht `request_scope_cancellation`
-direkt vor der Antwort dieses Updates, und der Abschluss endet mit den Antworten.
+direkt vor der Antwort dieses Updates und nennt es in `update_id`, und der Abschluss endet mit den Antworten.
 
 | Ablehnung | Bedeutung |
 | --- | --- |
@@ -530,6 +530,7 @@ und hat der Lauf keinen offenen Workflow-Task, folgt ein Workflow-Task mit
 | `scope_id` | Zeichenfolge, bis zu 255 Zeichen | ja | Der Bereich, aus der Antwort der Route `open`. |
 | `reason` | Zeichenfolge, bis zu 1000 Zeichen | nein | |
 | `cleanup_timeout_seconds` | Ganzzahl, 1 bis 3600 | nein | Bereinigungsbudget. Standard 30. |
+| `update_id` | Zeichenfolge | nein | Das Update, dessen Handler anfragt. Es muss angewendet und noch offen sein, sonst `409 scope_cancellation_update_not_open`. |
 
 Er erfordert einen Claim von einem kooperativen Worker;
 andernfalls `409 cancellation_scope_membership_unavailable`, wobei

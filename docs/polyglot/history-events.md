@@ -384,8 +384,8 @@ as the command's step.
 
 Payload: `schema: "durable-workflow.scope-cancellation-request/v1"`,
 `workflow_run_id`, `sequence`, `scope_id`, `request_outcome` (`accepted` or
-`existing`), `request_id`, `request_history_event_id`, `reason` and
-`cleanup_timeout_seconds`. An `accepted` request gives the run a workflow
+`existing`), `request_id`, `request_history_event_id`, `reason`,
+`cleanup_timeout_seconds` and, if an update's handler asked, `update_id`. An `accepted` request gives the run a workflow
 task when it has none open.
 
 ### `CancellationScopeRequested` {#cancellationscoperequested}
@@ -626,14 +626,21 @@ fields. The arguments are in the `SignalReceived` with the same `signal_id`.
 
 ### `SignalRejected` {#signalrejected}
 
-Written when a run closes, once for each signal it received but never
-applied. A signal refused at admission is not recorded here.
+Written for a signal that the workflow doesn't get. There are two cases:
+
+- **The run closed before it applied the signal.** `rejection_reason` is
+  `run_closed_before_signal_applied`, and `terminal_reason` is `completed`,
+  `continued`, `failed`, `cancelled`, `terminated` or `timed_out`.
+- **A worker reported that the signal doesn't fit the workflow.**
+  `rejection_reason` is `invalid_signal_arguments`, and
+  `withdrawn_history_sequences` lists the events that no longer count. A replay
+  leaves them out.
+
+A signal refused at admission is not recorded here.
 
 Payload: `workflow_command_id`, `signal_id`, `signal_name`,
-`signal_wait_id`, `command_sequence`,
-`rejection_reason: "run_closed_before_signal_applied"` and `terminal_reason`
-(`completed`, `continued`, `failed`, `cancelled`, `terminated` or
-`timed_out`).
+`signal_wait_id`, `command_sequence`, `rejection_reason`, and
+`terminal_reason` or `withdrawn_history_sequences`.
 
 ### `SignalWaitOpened` {#signalwaitopened}
 

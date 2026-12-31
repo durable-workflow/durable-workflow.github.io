@@ -66,7 +66,7 @@ func Register(registry *worker.Registry) error {
 		return err
 	}
 	// Declares the signal, so the Server admits it for this workflow type.
-	return worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil })
+	return worker.RegisterSignal(registry, ApproveOrder, Approve, nil)
 }
 
 func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt, error) {
@@ -166,7 +166,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         Ok(json!(format!("{order_id} approved by {approved_by}")))
     });
     // Declares the signal, so the Server admits it for this workflow type.
-    worker.declare_workflow_signals("orders.approval", &["approve"])
+    worker.declare_workflow_signal::<(String,)>("orders.approval", "approve")
 }
 
 async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
@@ -475,6 +475,10 @@ signal (`rejected`). Це не помилка, яка зупиняє ваш work
 | `unknown_signal` | Workflow не оголошує цей signal. Враховується код воркера, який завершив останній workflow task запуску. |
 | `invalid_signal_arguments` | Кількість або типи аргументів неправильні. |
 | `structural_limit_exceeded` | Забагато signal-ів очікують, або цей завеликий. Див. [Структурні обмеження](../constraints/structural-limits.md#pending-signals-and-updates). |
+
+Server не може перевірити зашифровані аргументи. Якщо вони не підходять, воркер виявляє
+це, коли читає signal. Тоді Server записує його як `SignalRejected`, і workflow
+продовжується так, ніби signal не надходив.
 
 Workflow, який завершується нормально, спершу отримує кожен signal, якого ще не
 бачив. Якщо він зазнає невдачі або його скасовано, signal-и, яких він не бачив,

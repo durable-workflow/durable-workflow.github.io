@@ -22,6 +22,7 @@ description: Обмеження для кожного запуску, які Dur
 | `pending_signal_count` | 5 000 | `DW_V2_LIMIT_PENDING_SIGNALS` | Отримані signal-и, які запуск ще не застосував |
 | `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | Прийняті update, які запуск ще не закрив |
 | `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | Один серіалізований payload |
+| Вкладеність payload | 1 024 рівні | Фіксоване | Списки й мапи, вкладені одні в одних в одному payload |
 | `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | Закодована мапа memo запуску |
 | `history_transaction_size` | 5 000 подій | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | Події історії, які записує одне завершення workflow task |
 | `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | Байти історії, які записує одне завершення workflow task; типове значення вчетверо більше за обмеження розміру завершення |
@@ -99,6 +100,7 @@ Memo запуску має фіксовані обмеження: щонайбі
 вимірює закодовану мапу разом із ключами й може лише посилити загальне
 обмеження. За типового значення 256 KiB першим діє фіксоване загальне
 обмеження.
+Значення може містити щонайбільше 24 вкладені списки й мапи.
 
 Запуск або команда `upsert_memo` з коду workflow перевіряється щодо memo,
 який залишився б у запуску після запису, ще до того, як щось буде записано.

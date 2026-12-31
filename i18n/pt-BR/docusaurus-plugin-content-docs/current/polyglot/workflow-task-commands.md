@@ -338,7 +338,7 @@ Responde a uma atualização aplicada e ainda aberta. O Server registra
 Uma conclusão responde a todas as atualizações abertas, antes dos seus outros comandos
 e na ordem das atualizações. Depois, o workflow continua na mesma conclusão. Se um
 handler cancela um escopo, `request_scope_cancellation` fica logo antes da resposta a
-essa atualização, e a conclusão termina com as respostas.
+essa atualização e a indica em `update_id`, e a conclusão termina com as respostas.
 
 | Recusa | Significado |
 | --- | --- |
@@ -512,6 +512,7 @@ não tem tarefa de workflow aberta, uma tarefa de workflow vem em seguida com
 | `scope_id` | string, até 255 caracteres | sim | O escopo, vindo da resposta da rota `open`. |
 | `reason` | string, até 1000 caracteres | não | |
 | `cleanup_timeout_seconds` | inteiro, 1 a 3600 | não | Orçamento de limpeza. Padrão 30. |
+| `update_id` | string | não | A atualização cujo handler pede. Ela precisa estar aplicada e ainda aberta; caso contrário, `409 scope_cancellation_update_not_open`. |
 
 Exige um claim de um worker cooperativo; caso contrário,
 `409 cancellation_scope_membership_unavailable` com `unavailable` nomeando o

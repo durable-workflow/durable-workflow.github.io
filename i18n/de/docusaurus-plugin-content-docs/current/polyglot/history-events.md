@@ -401,8 +401,9 @@ als Schritt des Befehls.
 
 Nutzlast: `schema: "durable-workflow.scope-cancellation-request/v1"`,
 `workflow_run_id`, `sequence`, `scope_id`, `request_outcome` (`accepted` oder
-`existing`), `request_id`, `request_history_event_id`, `reason` und
-`cleanup_timeout_seconds`. Eine `accepted`-Anfrage gibt dem Lauf einen
+`existing`), `request_id`, `request_history_event_id`, `reason`,
+`cleanup_timeout_seconds` und, wenn der Handler eines Updates angefragt hat,
+`update_id`. Eine `accepted`-Anfrage gibt dem Lauf einen
 Workflow-Task, wenn er keinen offenen hat.
 
 ### `CancellationScopeRequested` {#cancellationscoperequested}
@@ -650,15 +651,22 @@ Gruppenfelder hinzu. Die Argumente stehen im `SignalReceived` mit derselben
 
 ### `SignalRejected` {#signalrejected}
 
-Geschrieben, wenn ein Lauf schließt, einmal für jedes Signal, das er empfangen,
-aber nie angewendet hat. Ein bei der Zulassung abgelehntes Signal wird hier
-nicht aufgezeichnet.
+Geschrieben für ein Signal, das der Workflow nicht bekommt. Es gibt zwei Fälle:
+
+- **Der Lauf wurde geschlossen, bevor er das Signal angewendet hat.**
+  `rejection_reason` ist `run_closed_before_signal_applied`, und
+  `terminal_reason` ist `completed`, `continued`, `failed`, `cancelled`,
+  `terminated` oder `timed_out`.
+- **Ein Worker hat gemeldet, dass das Signal nicht zum Workflow passt.**
+  `rejection_reason` ist `invalid_signal_arguments`, und
+  `withdrawn_history_sequences` nennt die Ereignisse, die nicht mehr zählen. Ein
+  Replay lässt sie weg.
+
+Ein bei der Zulassung abgelehntes Signal wird hier nicht aufgezeichnet.
 
 Nutzlast: `workflow_command_id`, `signal_id`, `signal_name`,
-`signal_wait_id`, `command_sequence`,
-`rejection_reason: "run_closed_before_signal_applied"` und `terminal_reason`
-(`completed`, `continued`, `failed`, `cancelled`, `terminated` oder
-`timed_out`).
+`signal_wait_id`, `command_sequence`, `rejection_reason` und
+`terminal_reason` oder `withdrawn_history_sequences`.
 
 ### `SignalWaitOpened` {#signalwaitopened}
 

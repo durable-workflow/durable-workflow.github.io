@@ -416,7 +416,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         let pending = latest(&ctx, floor)?;
         ctx.continue_as_new(json!([entity, applied, pending]))
     });
-    worker.declare_workflow_signals("entities.refresh", &["changed"])
+    worker.declare_workflow_signal::<(u64,)>("entities.refresh", "changed")
 }
 ```
 

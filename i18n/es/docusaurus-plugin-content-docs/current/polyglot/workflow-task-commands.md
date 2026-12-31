@@ -341,7 +341,7 @@ el resultado.
 Una finalización responde a todas las actualizaciones abiertas, antes de sus demás
 comandos y en el orden de las actualizaciones. Después, el workflow continúa en la
 misma finalización. Si un manejador cancela un ámbito, `request_scope_cancellation`
-va justo antes de la respuesta de esa actualización, y la finalización termina con
+va justo antes de la respuesta de esa actualización y la nombra en `update_id`, y la finalización termina con
 las respuestas.
 
 | Rechazo | Significado |
@@ -515,6 +515,7 @@ tarea de workflow con `resume_source_kind: "cancellation_scope_request"`.
 | `scope_id` | cadena, hasta 255 caracteres | sí | El ámbito, tomado de la respuesta de la ruta `open`. |
 | `reason` | cadena, hasta 1000 caracteres | no | |
 | `cleanup_timeout_seconds` | entero, de 1 a 3600 | no | Presupuesto de limpieza. Por defecto, 30. |
+| `update_id` | cadena | no | La actualización cuyo manejador lo pide. Debe estar aplicada y aún abierta; si no, `409 scope_cancellation_update_not_open`. |
 
 Requiere una reclamación de un worker cooperativo; en otro
 caso, `409 cancellation_scope_membership_unavailable` con `unavailable`

@@ -110,7 +110,7 @@ Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Die Einst
 
 | Variable | Standardwert | Zweck |
 | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Standardseitengröße für Historienlesezugriffe der Worker. |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Standardseitengröße für Historienlesezugriffe der Worker. Eine Seite endet auch bei 8 MiB an Payloads, enthält aber immer mindestens ein Ereignis. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Maximal berücksichtigte Seitengröße für Historienlesezugriffe der Worker. Jede Seite enthält 1 bis 1000 Ereignisse. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Sekunden, die die Steuerung auf das Ergebnis einer synchronen Update-Validierung vor der Annahme wartet. |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Sekunden, die eine Update-Validierungsaufgabe geleast bleibt, bevor ein anderer validierungsfähiger Worker sie erneut versuchen darf. |
@@ -155,7 +155,7 @@ eine Datenbankzeile schreibt.
 | Grenze | Standard | Einstellung | Was sie begrenzt |
 |---|---|---|---|
 | Anfragetextgröße | 2 MiB | `DW_MAX_PAYLOAD_BYTES` | Gesamtzahl der Bytes im HTTP-Anfragetext, außer bei einem Workflow-Task-Abschluss (nächste Zeile) |
-| Größe eines Workflow-Task-Abschlusses | 32 MiB (16 × Anfragetextgröße) | abgeleitet von `DW_MAX_PAYLOAD_BYTES` | Eine Anfrage, die einen Workflow-Task mit Befehlen abschließt. Die Argumente jedes Befehls müssen weiterhin die Grenze pro Payload einhalten |
+| Größe eines Workflow-Task-Abschlusses | 32 MiB (16 × Anfragetextgröße) | abgeleitet von `DW_MAX_PAYLOAD_BYTES` | Eine Anfrage, die einen Workflow-Task mit Befehlen abschließt, oder ein `checkpoint` davon. Die Argumente jedes Befehls müssen weiterhin die Grenze pro Payload einhalten |
 | Memo-Größe | 256 KiB | `DW_MAX_MEMO_BYTES` für Zeitpläne, `DW_V2_LIMIT_MEMO_SIZE_BYTES` für Läufe | Serialisiertes Memo auf `POST /workflows` und `POST /schedules` |
 | Anzahl der Suchattribute | 100 | `DW_MAX_SEARCH_ATTRIBUTES` | Registrierte eigene Suchattribute pro Namespace |
 | Suchattribut-Schlüssellänge | 128 Bytes | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | Länge eines einzelnen SA-Schlüssels beim Start |

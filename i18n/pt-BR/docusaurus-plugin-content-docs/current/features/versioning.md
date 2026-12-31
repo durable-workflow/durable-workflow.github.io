@@ -426,7 +426,7 @@ antigos antes de iniciar os novos, ou use um patch preparado.
 Com um patch preparado, nenhuma execução segue a nova ramificação até você
 mandar. O Server só permite isso quando todos os workers em execução da fila de
 tarefas conhecem a mudança.
-Em TypeScript não há patches preparados: pare primeiro os workers antigos.
+Em PHP e TypeScript não há patches preparados: pare primeiro os workers antigos.
 
 Primeiro, defina `DW_WORKFLOW_TURN_ENROLLMENT=true` em todos os nós do Server.
 Só as execuções iniciadas depois disso podem usar um patch preparado.
@@ -437,7 +437,6 @@ Só as execuções iniciadas depois disso podem usar um patch preparado.
    | SDK | Configuração |
    | --- | --- |
    | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
 

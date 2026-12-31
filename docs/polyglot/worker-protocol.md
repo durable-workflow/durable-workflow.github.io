@@ -171,7 +171,7 @@ do {
 } while ($page['has_more']);
 ```
 
-The default page size is 500 events (matching `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` and the `default_history_page_size` value the server publishes in its worker-protocol capabilities); the maximum is 1000. Servers can advertise a different effective default through the worker-protocol manifest, so prefer reading the published capability over hard-coding either number. The response includes `has_more` and `next_after_sequence` for cursor-based pagination.
+The default page size is 500 events (matching `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` and the `default_history_page_size` value the server publishes in its worker-protocol capabilities); the maximum is 1000. Servers can advertise a different effective default through the worker-protocol manifest, so prefer reading the published capability over hard-coding either number. The response includes `has_more` and `next_after_sequence` for cursor-based pagination. A page also ends at 8 MiB of payloads, but it always holds at least one event.
 
 A worker's history can show one event differently from the run's own history.
 Once the history a worker reads includes a signal's application, that
@@ -325,7 +325,7 @@ Request endpoints and bodies:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete` — requires `lease_owner`, `workflow_task_attempt`, and a non-empty `commands` array. See [Command Types](#command-types) for the command shapes.
 - `POST /api/worker/workflow-tasks/{task_id}/heartbeat` — requires `lease_owner` and `workflow_task_attempt`. Returns the renewed lease expiry and current run status.
-- `POST /api/worker/workflow-tasks/{task_id}/fail` — requires `lease_owner`, `workflow_task_attempt`, and a `failure` object containing `message` (required) plus optional `type` and `stack_trace`.
+- `POST /api/worker/workflow-tasks/{task_id}/fail` — requires `lease_owner`, `workflow_task_attempt`, and a `failure` object containing `message` (required) plus optional `type` and `stack_trace`. If a signal's arguments don't fit the workflow, set `failure.reason` to `invalid_signal_arguments` and `failure.sequence` to the sequence of its `SignalReceived`. The Server then rejects the signal, and the run goes on without it. Do this only at the first read of the signal, and only if the workflow has recorded nothing since.
 
 Example complete request:
 

@@ -63,7 +63,7 @@ func Register(registry *worker.Registry) error {
 		return err
 	}
 	// Declares the signal, so the Server admits it for this workflow type.
-	return worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil })
+	return worker.RegisterSignal(registry, ApproveOrder, Approve, nil)
 }
 
 func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt, error) {
@@ -163,7 +163,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         Ok(json!(format!("{order_id} approved by {approved_by}")))
     });
     // Declares the signal, so the Server admits it for this workflow type.
-    worker.declare_workflow_signals("orders.approval", &["approve"])
+    worker.declare_workflow_signal::<(String,)>("orders.approval", "approve")
 }
 
 async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
@@ -454,6 +454,8 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 | `unknown_signal` | ワークフローがこのシグナルを宣言していません。実行の最後のワークフロータスクを完了した Worker のコードが基準になります。 |
 | `invalid_signal_arguments` | 引数の数または型が正しくありません。 |
 | `structural_limit_exceeded` | 待機中のシグナルが多すぎるか、このシグナルが大きすぎます。[構造上の制限](../constraints/structural-limits.md#pending-signals-and-updates)を参照してください。 |
+
+Server は暗号化された引数を確認できません。引数が合わない場合は、Worker がシグナルを読むときに分かります。Server はそのシグナルを `SignalRejected` として記録し、ワークフローはシグナルが届かなかったものとして続きます。
 
 正常に終了するワークフローは、終了する前に、まだ受け取っていないシグナルをすべて受け取ります。失敗またはキャンセルされた場合、受け取っていないシグナルは `SignalRejected` として記録されます。[continue-as-new](./continue-as-new.md) の後は、新しい実行に送られます。
 

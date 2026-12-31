@@ -114,7 +114,7 @@ func Register(registry *worker.Registry) error {
 			stage.Name = "approved"
 			return approval.By, nil
 		}),
-		worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil }),
+		worker.RegisterSignal(registry, ApproveOrder, Approve, nil),
 		worker.RegisterQuery(registry, ApproveOrder, CurrentStage, func(ctx workflow.ReadOnlyContext, _ dw.Unit) (Stage, error) {
 			stage, ok := ctx.Value(stageKey{}).(*Stage)
 			if !ok {
@@ -251,7 +251,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
         let approval = ctx.next_signal("approve").await?;
         Ok(approval[0].clone())
     });
-    worker.declare_workflow_signals("orders.approval", &["approve"])?;
+    worker.declare_workflow_signal::<(String,)>("orders.approval", "approve")?;
     // Runs against the run's replayed history and returns the answer.
     worker.register_query("orders.approval", "current-stage", |ctx: QueryContext, _args| async move {
         let stage = if ctx.signals("approve").is_empty() { "waiting-for-approval" } else { "approved" };

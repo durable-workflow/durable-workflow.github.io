@@ -181,7 +181,8 @@ es bei einem Worker an, der nur JSON liest:
    Laufs dauert eine Lease höchstens 60 Sekunden, und weniger, wenn das Aufräumen früher endet. Ohne die Verlängerung startet der
    Server die Aktivität noch einmal, während sie noch läuft. Senden Sie auch
    `/heartbeat`, wenn der Workflow ein Heartbeat-Timeout gesetzt hat.
-6. **Behalten Sie die Reihenfolge der Einträge einer Map bei,** beim Lesen und
+6. **Lesen Sie jede Seite der Historie,** bis `next_history_page_token` `null` ist.
+7. **Behalten Sie die Reihenfolge der Einträge einer Map bei,** beim Lesen und
    beim Schreiben. Sortieren Sie sie nicht.
 
 So sieht ein Wert aus, mit einem Namen für jeden Typ:

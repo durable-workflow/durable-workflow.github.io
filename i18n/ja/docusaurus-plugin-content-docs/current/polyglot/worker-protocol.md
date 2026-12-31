@@ -114,7 +114,7 @@ do {
 } while ($page['has_more']);
 ```
 
-既定のページサイズは500イベント（`WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` と、Server が Worker プロトコル機能に公開する `default_history_page_size` に一致）、最大1000です。Server は Worker プロトコルマニフェストで異なる有効既定値を広告できるため、値を固定せず公開機能を読むことを優先してください。レスポンスはカーソルページング用の `has_more` と `next_after_sequence` を含みます。
+既定のページサイズは500イベント（`WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` と、Server が Worker プロトコル機能に公開する `default_history_page_size` に一致）、最大1000です。Server は Worker プロトコルマニフェストで異なる有効既定値を広告できるため、値を固定せず公開機能を読むことを優先してください。レスポンスはカーソルページング用の `has_more` と `next_after_sequence` を含みます。ページはペイロードが 8 MiB に達したときにも終わりますが、必ず少なくとも1つのイベントを含みます。
 
 Worker の履歴は、実行自体の履歴と一つのイベントを異なる形で示すことがあります。Worker が読む履歴にシグナルの適用が含まれると、そのシグナルの `SignalReceived` イベントはペイロードにもう一つのメンバー `workflow_sequence` を持ちます。これは、そのシグナルを適用した `SignalApplied` イベントのシーケンスです。保存されたイベントは決して変わらず、実行の履歴ルートと履歴エクスポートはこのメンバーなしで示します。一度現れたメンバーは決して変わりません。キャッシュした `SignalReceived` を新しいページと比較する Worker は、二つの形を同じイベントとして扱う必要があります。このルールは [Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-signal-received-late-sequence` です。
 
@@ -233,7 +233,7 @@ Native Server は `outcome: "waiting_for_history"` で応答し、タスクを�
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete`: `lease_owner`、`workflow_task_attempt`、空でない `commands` 配列が必要。構造は[コマンド型](#command-types)を参照。
 - `POST /api/worker/workflow-tasks/{task_id}/heartbeat`: `lease_owner` と `workflow_task_attempt` が必要。更新した期限と現在の実行状態を返す。
-- `POST /api/worker/workflow-tasks/{task_id}/fail`: `lease_owner`、`workflow_task_attempt`、必須の `message` と任意の `type`、`stack_trace` を持つ `failure` オブジェクトが必要。
+- `POST /api/worker/workflow-tasks/{task_id}/fail`: `lease_owner`、`workflow_task_attempt`、必須の `message` と任意の `type`、`stack_trace` を持つ `failure` オブジェクトが必要。シグナルの引数がワークフローに合わない場合は、`failure.reason` に `invalid_signal_arguments` を、`failure.sequence` にそのシグナルの `SignalReceived` のシーケンスを設定します。Server はそのシグナルを拒否し、実行はそのシグナルなしで続きます。これは、シグナルを最初に読むときで、その後ワークフローが何も記録していない場合にだけ行ってください。
 
 完了要求の例:
 

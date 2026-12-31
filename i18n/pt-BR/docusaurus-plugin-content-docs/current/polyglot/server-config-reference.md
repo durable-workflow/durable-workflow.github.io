@@ -110,7 +110,7 @@ A execução sticky não tem variáveis de ambiente próprias na imagem do Serve
 
 | Variável | Valor padrão | Finalidade |
 | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamanho de página padrão para leituras de histórico dos workers. |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamanho de página padrão para leituras de histórico dos workers. Uma página também termina em 8 MiB de payloads, mas sempre contém pelo menos um evento. |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Tamanho máximo de página respeitado nas leituras de histórico dos workers. Cada página contém de 1 a 1000 eventos. |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Segundos que o plano de controle espera pelo resultado de um validador síncrono antes de aceitar uma atualização. |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Segundos durante os quais um validador mantém o lease de uma tarefa antes que um worker substituto com capacidade de validação possa tentar novamente. |
@@ -150,7 +150,7 @@ Ao usar o servidor independente, um conjunto separado de tetos é aplicado na fr
 | Limite | Padrão | Configuração | O que restringe |
 |---|---|---|---|
 | Tamanho do corpo | 2 MiB | `DW_MAX_PAYLOAD_BYTES` | Total de bytes do corpo da requisição HTTP, exceto uma conclusão de tarefa de workflow (próxima linha) |
-| Tamanho da conclusão de tarefa de workflow | 32 MiB (16 × tamanho do corpo) | derivado de `DW_MAX_PAYLOAD_BYTES` | Uma requisição que conclui uma tarefa de workflow com comandos. Os argumentos de cada comando continuam respeitando o limite por payload |
+| Tamanho da conclusão de tarefa de workflow | 32 MiB (16 × tamanho do corpo) | derivado de `DW_MAX_PAYLOAD_BYTES` | Uma requisição que conclui uma tarefa de workflow com comandos, ou um `checkpoint` dela. Os argumentos de cada comando continuam respeitando o limite por payload |
 | Tamanho do memo | 256 KiB | `DW_MAX_MEMO_BYTES` para agendamentos, `DW_V2_LIMIT_MEMO_SIZE_BYTES` para execuções | Memo serializado em `POST /workflows` e `POST /schedules` |
 | Contagem de atributos de busca | 100 | `DW_MAX_SEARCH_ATTRIBUTES` | Atributos de busca personalizados registrados por namespace |
 | Comprimento da chave de atributo de busca | 128 bytes | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | Comprimento de uma única chave de atributo de busca no início |

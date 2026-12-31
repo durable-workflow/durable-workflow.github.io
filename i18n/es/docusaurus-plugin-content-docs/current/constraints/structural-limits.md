@@ -22,6 +22,7 @@ máquina, el valor actual y el límite configurado.
 | `pending_signal_count` | 5.000 | `DW_V2_LIMIT_PENDING_SIGNALS` | Señales recibidas que la ejecución aún no ha aplicado |
 | `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | Actualizaciones aceptadas que la ejecución aún no ha cerrado |
 | `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | Un payload serializado |
+| Anidamiento de un payload | 1.024 niveles | Fijo | Listas y mapas unos dentro de otros en un payload |
 | `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | El mapa de memo codificado de una ejecución |
 | `history_transaction_size` | 5.000 eventos | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | Eventos de historial que escribe una finalización de tarea de workflow |
 | `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | Bytes de historial que escribe una finalización de tarea de workflow; el valor predeterminado es cuatro veces el límite de tamaño de la finalización |
@@ -100,6 +101,7 @@ El memo de una ejecución tiene topes fijos: como máximo 100 claves, cada valor
 de hasta 10.240 bytes una vez codificado y 65.536 bytes en total. `memo_size`
 mide el mapa codificado, claves incluidas, y solo puede endurecer el total. Con
 su valor predeterminado de 256 KiB, se aplica antes el total fijo.
+Un valor puede anidar como máximo 24 listas y mapas.
 
 Un inicio, o un comando `upsert_memo` desde el código de workflow, se comprueba
 contra el memo que dejaría la escritura en la ejecución, antes de escribir nada.

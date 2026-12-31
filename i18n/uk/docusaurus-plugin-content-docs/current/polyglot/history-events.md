@@ -386,8 +386,8 @@ Payload: `schema: "durable-workflow.cancellation-scope/v1"`,
 
 Payload: `schema: "durable-workflow.scope-cancellation-request/v1"`,
 `workflow_run_id`, `sequence`, `scope_id`, `request_outcome` (`accepted` або
-`existing`), `request_id`, `request_history_event_id`, `reason` і
-`cleanup_timeout_seconds`. Запит `accepted` дає run workflow task, коли run
+`existing`), `request_id`, `request_history_event_id`, `reason`,
+`cleanup_timeout_seconds` і, якщо запит надіслав обробник update, `update_id`. Запит `accepted` дає run workflow task, коли run
 не має відкритого.
 
 ### `CancellationScopeRequested` {#cancellationscoperequested}
@@ -627,15 +627,21 @@ Payload: `workflow_command_id`, `signal_id` і `signal_name`. Якщо сигн�
 
 ### `SignalRejected` {#signalrejected}
 
-Записується, коли run закривається, один раз для кожного сигналу, який він
-отримав, але так і не застосував. Сигнал, відхилений під час приймання, тут
-не записується.
+Записується для сигналу, якого workflow не отримує. Є два випадки:
+
+- **Run закрився, перш ніж застосував сигнал.** `rejection_reason` має значення
+  `run_closed_before_signal_applied`, а `terminal_reason` — `completed`,
+  `continued`, `failed`, `cancelled`, `terminated` або `timed_out`.
+- **Воркер повідомив, що сигнал не підходить до workflow.**
+  `rejection_reason` має значення `invalid_signal_arguments`, а
+  `withdrawn_history_sequences` перелічує події, які більше не враховуються.
+  Replay їх пропускає.
+
+Сигнал, відхилений під час приймання, тут не записується.
 
 Payload: `workflow_command_id`, `signal_id`, `signal_name`,
-`signal_wait_id`, `command_sequence`,
-`rejection_reason: "run_closed_before_signal_applied"` і `terminal_reason`
-(`completed`, `continued`, `failed`, `cancelled`, `terminated` або
-`timed_out`).
+`signal_wait_id`, `command_sequence`, `rejection_reason` і
+`terminal_reason` або `withdrawn_history_sequences`.
 
 ### `SignalWaitOpened` {#signalwaitopened}
 
