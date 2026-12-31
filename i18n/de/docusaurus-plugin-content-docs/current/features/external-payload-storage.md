@@ -132,9 +132,14 @@ veröffentlicht. Ein ausgearbeitetes Hochladen und Abrufen mit `curl` zeigt
 
 ### Wo Referenzen erscheinen {#where-references-appear}
 
-Payloads von Workflows, Aktivitäten, Kind-Workflows, Signalen, Queries,
-Updates, Seiteneffekten, Zeitplänen, Streams und Ergebnissen können alle
-Referenzen enthalten. Eine Workflow-Beschreibung behält den vollständigen
+Argumente und Ergebnisse von Workflows, Aktivitäten und lokalen Aktivitäten,
+Argumente von Signalen und Updates, Seiteneffekte und Zeitpläne können
+Referenzen enthalten. Argumente und Ergebnis einer Query, das Ergebnis eines
+Updates und die Einträge eines
+[Streams](../polyglot/workflow-streams.md#large-items) werden immer inline
+gesendet.
+
+Eine Workflow-Beschreibung behält den vollständigen
 `input_envelope` und `output_envelope`, aber ihr dekodierter `input` oder
 `output` ist `null` für einen Wert, der zu groß zum Anzeigen ist;
 `payload_previews.input_omitted` und `output_omitted` unterscheiden das von
@@ -247,11 +252,6 @@ nie auf inline zurück.
 
 </TabItem>
 </Tabs>
-
-Elemente von [Workflow-Streams](../polyglot/workflow-streams.md) verhalten sich
-anders: Das Python-SDK löst ihre Referenzen mit seinem konfigurierten
-Speichertreiber auf, während das Go-, PHP- und Rust-SDK sie als opake
-Referenzen zurückgeben.
 
 ## Einen Schwellenwert wählen {#choose-a-threshold}
 

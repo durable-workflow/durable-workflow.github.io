@@ -20,7 +20,7 @@
   "features/concurrency.md": "44c3973ea32d777b201404c02da39284c95c3ab6e011929e72bb3f94398a5458",
   "features/condition-waits.md": "9bde4177a75f3d9cab4701d1be70577dc0ea0d1f1eaf79b1bd5bc49b150f5281",
   "features/continue-as-new.md": "ac68acd4f11cbe5d3c5cb2f257ae5996eda3f60686c868805b161c521ba77a51",
-  "features/external-payload-storage.md": "61ca67d9a8917bdf14bb267106661cf4165540f954304f4d78a28f237dddef2b",
+  "features/external-payload-storage.md": "51d02fc51a1cb93e21379da8b11d2f466800e4fe74add85f7d593eee86ccd6e2",
   "features/heartbeats.md": "51de1d66ff4f0f27a0ee5eb75d93497bea94e57bda5a02bb6e971a685c4dba0c",
   "features/local-activities.md": "23c2f01cc332b0d7e6b1678e8eabf8a596ecf35cfebf0caee3b0f294b74ea3df",
   "features/memo.md": "883dcef80f079962c32392df6caefa4500ff86452352f6e7ac5fef65cd7abf46",

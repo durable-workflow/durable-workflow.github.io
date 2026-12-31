@@ -111,7 +111,9 @@ SDK 也可以按引用存储一个更小的值。
 
 ### 引用出现在哪里 {#where-references-appear}
 
-工作流、活动、子工作流、信号、查询、更新、副作用、调度、流和结果载荷都可以持有引用。
+工作流、活动和本地活动的参数与结果，信号和更新的参数，副作用以及调度都可以持有引用。
+查询的参数与结果、更新的结果以及[流](../polyglot/workflow-streams.md#large-items)的条目始终内联发送。
+
 工作流描述会保留完整的 `input_envelope` 和 `output_envelope`，但对于大到无法显示的值，
 其解码后的 `input` 或 `output` 为 `null`；`payload_previews.input_omitted` 和 `output_omitted`
 可以把这种情况与真正的 `null` 区分开。请通过 SDK 或获取路由读取完整的值。
@@ -199,9 +201,6 @@ Python SDK 文档中的[外部载荷存储](https://python.durable-workflow.com/
 
 </TabItem>
 </Tabs>
-
-[工作流输出流](../polyglot/workflow-streams.md)的条目有所不同：Python SDK 使用其配置的存储驱动解析这些条目的引用，
-而 Go、PHP 和 Rust SDK 把它们作为不透明引用返回。
 
 ## 选择阈值 {#choose-a-threshold}
 

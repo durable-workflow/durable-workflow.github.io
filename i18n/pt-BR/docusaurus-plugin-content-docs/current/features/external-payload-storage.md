@@ -133,9 +133,13 @@ para um exemplo completo de envio e busca com `curl`.
 
 ### Onde as referências aparecem {#where-references-appear}
 
-Payloads de workflow, atividade, workflow filho, sinal, consulta,
-atualização, efeito colateral, agendamento, stream e resultado podem todos
-conter referências. A descrição de um workflow mantém o `input_envelope` e o
+Os argumentos e resultados de workflows, atividades e atividades locais, os
+argumentos de sinais e atualizações, os efeitos colaterais e os agendamentos
+podem conter referências. Os argumentos e o resultado de uma consulta, o
+resultado de uma atualização e os itens de um
+[stream](../polyglot/workflow-streams.md#large-items) vão sempre inline.
+
+A descrição de um workflow mantém o `input_envelope` e o
 `output_envelope` completos, mas seu `input` ou `output` decodificado é
 `null` para um valor grande demais para ser exibido;
 `payload_previews.input_omitted` e `output_omitted` distinguem esse caso de
@@ -245,11 +249,6 @@ namespace. Uma requisição que não pode ser enviada é recusada com
 
 </TabItem>
 </Tabs>
-
-Os itens de [stream de workflow](../polyglot/workflow-streams.md) são
-diferentes: o SDK de Python resolve as referências deles com o driver de
-armazenamento configurado, enquanto os SDKs de Go, PHP e Rust as devolvem
-como referências opacas.
 
 ## Escolha um limiar {#choose-a-threshold}
 

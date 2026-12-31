@@ -125,8 +125,12 @@ for a worked `curl` upload and fetch.
 
 ### Where references appear {#where-references-appear}
 
-Workflow, activity, child workflow, signal, query, update, side effect,
-schedule, stream and result payloads can all hold references. A workflow
+The arguments and results of workflows, activities and local activities, the
+arguments of signals and updates, side effects and schedules can all hold
+references. The arguments and result of a query, the result of an update and the
+items of a [stream](../polyglot/workflow-streams.md#large-items) always go inline.
+
+A workflow
 description keeps the complete `input_envelope` and `output_envelope`, but its
 decoded `input` or `output` is `null` for a value too large to show;
 `payload_previews.input_omitted` and `output_omitted` tell that apart from a
@@ -231,10 +235,6 @@ namespace's. A request that can't be sent is refused with
 
 </TabItem>
 </Tabs>
-
-[Workflow stream](../polyglot/workflow-streams.md) items differ: the Python
-SDK resolves their references with its configured storage driver, while the
-Go, PHP and Rust SDKs return them as opaque references.
 
 ## Choose a threshold {#choose-a-threshold}
 

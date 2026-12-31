@@ -130,8 +130,12 @@ Server:
 
 ### Де з'являються посилання {#where-references-appear}
 
-Посилання можуть містити payload workflow, activity, дочірнього workflow,
-signal, query, update, побічного ефекту, розкладу, потоку й результату. Опис
+Посилання можуть містити аргументи й результати workflow, activity і локальних
+activity, аргументи signal і update, побічні ефекти та розклади. Аргументи й
+результат query, результат update та елементи
+[потоку](../polyglot/workflow-streams.md#large-items) завжди передаються inline.
+
+Опис
 workflow зберігає повні `input_envelope` і `output_envelope`, але його
 декодоване `input` або `output` дорівнює `null` для значення, завеликого для
 показу; `payload_previews.input_omitted` і `output_omitted` дозволяють
@@ -242,10 +246,6 @@ TypeScript `Client` і `Worker` автоматично завантажують 
 
 </TabItem>
 </Tabs>
-
-Елементи [потоків workflow](../polyglot/workflow-streams.md) відрізняються:
-Python SDK розв'язує їхні посилання своїм налаштованим драйвером сховища, тоді
-як Go, PHP і Rust SDK повертають їх як непрозорі посилання.
 
 ## Вибір порогу {#choose-a-threshold}
 

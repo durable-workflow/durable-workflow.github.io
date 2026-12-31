@@ -118,8 +118,11 @@ Server は次のことを行います。
 
 ### 参照が現れる場所 {#where-references-appear}
 
-ワークフロー、アクティビティ、子ワークフロー、シグナル、クエリ、更新、副作用、スケジュール、
-ストリーム、結果のペイロードは、いずれも参照を保持できます。ワークフローの describe は完全な
+ワークフロー、アクティビティ、ローカルアクティビティの引数と結果、シグナルと更新の引数、副作用、スケジュールは、
+参照を保持できます。クエリの引数と結果、更新の結果、[ストリーム](../polyglot/workflow-streams.md#large-items)の項目は、
+常にインラインで送られます。
+
+ワークフローの describe は完全な
 `input_envelope` と `output_envelope` を保持しますが、表示するには大きすぎる値の場合、デコードされた
 `input` や `output` は `null` になります。`payload_previews.input_omitted` と `output_omitted` によって、
 それを本当の `null` と区別できます。完全な値は、SDK または取得ルートを通じて読み取ってください。
@@ -218,10 +221,6 @@ TypeScript の `Client` と `Worker` は、名前空間のストレージが `av
 
 </TabItem>
 </Tabs>
-
-[ワークフローストリーム](../polyglot/workflow-streams.md)の項目は扱いが異なります。Python SDK は
-設定済みのストレージドライバーでその参照を解決しますが、Go、PHP、Rust の SDK は不透明な参照として
-返します。
 
 ## しきい値を選ぶ {#choose-a-threshold}
 

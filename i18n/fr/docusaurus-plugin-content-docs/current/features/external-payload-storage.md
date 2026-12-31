@@ -136,9 +136,14 @@ pour un exemple complet de téléversement et de récupération avec `curl`.
 
 ### Où apparaissent les références {#where-references-appear}
 
-Les charges utiles de workflow, d’activité, de workflow enfant, de signal, de
-requête, de mise à jour, d’effet de bord, de planification, de flux et de
-résultat peuvent toutes contenir des références. Une description de workflow
+Les arguments et résultats des workflows, des activités et des activités
+locales, les arguments des signaux et des mises à jour, les effets de bord et
+les planifications peuvent contenir des références. Les arguments et le résultat
+d’une requête, le résultat d’une mise à jour et les éléments d’un
+[flux](../polyglot/workflow-streams.md#large-items) sont toujours envoyés en
+ligne.
+
+Une description de workflow
 conserve les `input_envelope` et `output_envelope` complets, mais son `input`
 ou son `output` décodé vaut `null` pour une valeur trop grande pour être
 affichée ; `payload_previews.input_omitted` et `output_omitted` distinguent
@@ -251,11 +256,6 @@ intégrée.
 
 </TabItem>
 </Tabs>
-
-Les éléments de [flux de workflow](../polyglot/workflow-streams.md) diffèrent :
-le SDK Python résout leurs références avec son pilote de stockage configuré,
-tandis que les SDK Go, PHP et Rust les renvoient comme des références
-opaques.
 
 ## Choisir un seuil {#choose-a-threshold}
 
