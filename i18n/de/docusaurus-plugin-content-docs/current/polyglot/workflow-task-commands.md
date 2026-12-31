@@ -415,7 +415,7 @@ zeichnet `VersionMarkerRecorded` auf.
 Eine Version außerhalb von `min_supported` bis `max_supported` oder ein
 Minimum über dem Maximum ist `409 invalid_commands`. Ein Feld, das zu einem
 anderen Befehl gehört, wird abgelehnt. Ein Marker für einen
-[gestuften Patch](../features/versioning.md#staged-patches) kann außerdem mit
+gestuften Patch kann außerdem mit
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` oder `staged_workflow_patch_marker_mismatch`
 abgelehnt werden.

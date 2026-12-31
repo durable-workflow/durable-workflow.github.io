@@ -222,7 +222,7 @@ const config = {
           // Pages that became a section of another page.
           ...Object.entries({
             'features/changing-workflow-input': '/docs/features/versioning#decide',
-            'polyglot/staged-patches': '/docs/features/versioning#staged-patches',
+            'polyglot/staged-patches': '/docs/features/versioning#deploy-order',
             'features/signal+timer': '/docs/features/condition-waits#wait-with-a-time-limit',
             'polyglot/activity-options': '/docs/defining-workflows/activities#options',
             'features/activity-execution-model': '/docs/defining-workflows/activities#choosing-a-primitive',

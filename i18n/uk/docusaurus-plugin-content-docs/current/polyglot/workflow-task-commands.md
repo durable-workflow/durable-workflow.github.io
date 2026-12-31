@@ -397,7 +397,7 @@ activity програє timer. Інакше команда — це
 Версія поза межами від `min_supported` до `max_supported` або мінімум,
 більший за максимум, — це `409 invalid_commands`. Поле, що належить іншій
 команді, відхиляється. Marker для
-[staged patch](../features/versioning.md#staged-patches) також може бути відхилений з
+staged patch також може бути відхилений з
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` або `staged_workflow_patch_marker_mismatch`.
 

@@ -403,7 +403,7 @@ Registra una decisión de versionado para un cambio. El Server registra
 Una versión fuera del intervalo de `min_supported` a `max_supported`, o un
 mínimo mayor que el máximo, es `409 invalid_commands`. Se rechaza un campo que
 pertenece a otro comando. Un marcador de un
-[parche escalonado](../features/versioning.md#staged-patches) también puede rechazarse con
+parche escalonado también puede rechazarse con
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` o `staged_workflow_patch_marker_mismatch`.
 

@@ -11,7 +11,6 @@ keywords:
   - alterar a entrada do workflow
   - patched
   - getVersion
-  - patches preparados
   - teste de replay
 ---
 
@@ -418,51 +417,8 @@ um deles pode receber qualquer execução. Então mude a entrada nesta ordem:
 3. Remova o código da entrada antiga quando nenhuma execução aberta a tiver.
 
 Uma etapa nova tem o mesmo problema: um worker antigo não consegue continuar uma
-execução que um worker novo mandou para a nova ramificação. Pare os workers
-antigos antes de iniciar os novos, ou use um patch preparado.
-
-### Patches preparados {#staged-patches}
-
-Com um patch preparado, nenhuma execução segue a nova ramificação até você
-mandar. O Server só permite isso quando todos os workers em execução da fila de
-tarefas conhecem a mudança.
-Em PHP e TypeScript não há patches preparados: pare primeiro os workers antigos.
-
-Primeiro, defina `DW_WORKFLOW_TURN_ENROLLMENT=true` em todos os nós do Server.
-Só as execuções iniciadas depois disso podem usar um patch preparado.
-
-1. **Informe o ID da mudança nas configurações do worker** e mantenha
-   `patched()` no workflow:
-
-   | SDK | Configuração |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. **Registre a mudança** para a fila de tarefas, com um token de operador:
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **Implante os workers novos.** Um `GET` no mesmo endereço mostra a mudança
-   como `unready` até que todos os workers de workflow da fila a informem.
-   Depois mostra `inactive`. Todas as execuções ainda seguem a ramificação
-   antiga.
-4. **Ative-a:** envie o mesmo `POST` para
-   `.../staged-workflow-patches/activate`. A partir daí, uma execução que chega
-   à mudança pela primeira vez segue a nova ramificação. Isso não pode ser
-   desfeito.
-
-Se você voltar a workers que não conhecem a mudança, as novas decisões seguem de
-novo a ramificação antiga. As execuções que já têm uma decisão esperam por um
-worker que a conheça, então mantenha um rodando até que elas terminem.
+execução que um worker novo mandou para a nova ramificação. Por isso, pare os
+workers antigos antes de iniciar os novos.
 
 ## Remova a ramificação antiga {#check-version-usage}
 
@@ -501,9 +457,6 @@ estiver aberta; até lá, deixe-o no lugar.
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-Em um patch preparado, mantenha o ID da mudança nas configurações do worker
-enquanto `deprecatePatch()` estiver lá.
 
 ### Uma mudança com várias versões {#get-version}
 

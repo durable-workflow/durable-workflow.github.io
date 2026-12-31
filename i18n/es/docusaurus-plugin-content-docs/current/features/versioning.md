@@ -11,7 +11,6 @@ keywords:
   - cambiar la entrada de un workflow
   - patched
   - getVersion
-  - parches escalonados
   - prueba de replay
 ---
 
@@ -422,51 +421,8 @@ puede recibir cualquier ejecución. Cambia entonces la entrada en este orden:
    tenga.
 
 Un paso nuevo tiene el mismo problema: un worker antiguo no puede continuar una
-ejecución que un worker nuevo ha enviado a la rama nueva. Detén los workers
-antiguos antes de arrancar los nuevos, o usa un parche escalonado.
-
-### Parches escalonados {#staged-patches}
-
-Con un parche escalonado, ninguna ejecución toma la rama nueva hasta que tú lo
-digas. El Server solo lo permite cuando todos los workers en marcha de la cola
-de tareas conocen el cambio.
-En PHP y TypeScript no hay parches escalonados: detén primero los workers antiguos.
-
-Antes de nada, pon `DW_WORKFLOW_TURN_ENROLLMENT=true` en todos los nodos del
-Server. Solo las ejecuciones que se inicien después pueden tomar un parche
-escalonado.
-
-1. **Indica el ID de cambio en los ajustes del worker** y deja `patched()` en el
-   workflow:
-
-   | SDK | Ajuste |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. **Registra el cambio** para la cola de tareas, con un token de operador:
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **Despliega los workers nuevos.** Un `GET` a la misma dirección muestra el
-   cambio como `unready` hasta que todos los workers de workflow de la cola lo
-   indiquen. Después muestra `inactive`. Todas las ejecuciones siguen tomando la
-   rama antigua.
-4. **Actívalo:** envía el mismo `POST` a `.../staged-workflow-patches/activate`.
-   Desde ese momento, una ejecución que llega al cambio por primera vez toma la
-   rama nueva. Esto no se puede deshacer.
-
-Si vuelves a workers que no conocen el cambio, las decisiones nuevas toman otra
-vez la rama antigua. Las ejecuciones que ya tienen una decisión esperan a un
-worker que lo conozca, así que mantén uno en marcha hasta que terminen.
+ejecución que un worker nuevo ha enviado a la rama nueva. Por eso, detén los
+workers antiguos antes de arrancar los nuevos.
 
 ## Quitar la rama antigua {#check-version-usage}
 
@@ -505,9 +461,6 @@ hasta entonces, déjalo en su sitio.
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-En un parche escalonado, conserva el ID de cambio en los ajustes del worker
-mientras `deprecatePatch()` siga ahí.
 
 ### Un cambio con varias versiones {#get-version}
 

@@ -11,7 +11,6 @@ keywords:
   - 修改工作流输入
   - patched
   - getVersion
-  - 暂存补丁
   - 重放测试
 ---
 
@@ -391,37 +390,7 @@ test('a recorded order still replays', async () => {
 2. 旧 Worker 全部停止后，开始发送新输入。
 3. 不再有打开的运行使用旧输入后，移除处理旧输入的代码。
 
-新步骤也有同样的问题：旧 Worker 无法继续执行已被新 Worker 带入新分支的运行。请在启动新 Worker 之前停止旧 Worker，或者使用暂存补丁。
-
-### 暂存补丁 {#staged-patches}
-
-使用暂存补丁时，在你下达指令之前，没有任何运行会走新分支。只有当任务队列上每个运行中的 Worker 都知道这项修改时，Server 才允许这样做。PHP 和 TypeScript 没有暂存补丁：请先停止旧 Worker。
-
-首先，在每个 Server 节点上设置 `DW_WORKFLOW_TURN_ENROLLMENT=true`。只有在此之后启动的运行才能使用暂存补丁。
-
-1. **在 Worker 的设置中列出变更 ID**，并在工作流中保留 `patched()`：
-
-   | SDK | 设置 |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. **注册该修改**，使用操作员令牌为任务队列注册：
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **部署新 Worker。** 对同一地址发送 `GET`，在该队列的每个工作流 Worker 都列出这项修改之前显示 `unready`，之后显示 `inactive`。此时所有运行仍走旧分支。
-4. **激活它**，向 `.../staged-workflow-patches/activate` 发送同样的 `POST`。从现在起，第一次到达该修改处的运行会走新分支。此操作无法撤销。
-
-如果你退回到不知道这项修改的 Worker，新的判断又会走旧分支。已经做出判断的运行会等待知道它的 Worker，因此请至少保留一个这样的 Worker，直到这些运行结束。
+新步骤也有同样的问题：旧 Worker 无法继续执行已被新 Worker 带入新分支的运行。因此，请在启动新 Worker 之前停止旧 Worker。
 
 ## 移除旧分支 {#check-version-usage}
 
@@ -455,8 +424,6 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-对于暂存补丁，只要 `deprecatePatch()` 还在，就请在 Worker 的设置中保留变更 ID。
 
 ### 有多个版本的修改 {#get-version}
 

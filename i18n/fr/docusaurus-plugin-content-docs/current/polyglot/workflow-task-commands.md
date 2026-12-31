@@ -411,7 +411,7 @@ enregistre `VersionMarkerRecorded`.
 Une version en dehors de l'intervalle `min_supported` à `max_supported`, ou
 un minimum supérieur au maximum, donne `409 invalid_commands`. Un champ qui
 appartient à une autre commande est refusé. Un marqueur pour un
-[correctif échelonné](../features/versioning.md#staged-patches) peut aussi être refusé avec
+correctif échelonné peut aussi être refusé avec
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` ou `staged_workflow_patch_marker_mismatch`.
 
