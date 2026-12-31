@@ -113,18 +113,11 @@ An append to a terminal stream is rejected. When the configured pending bound
 is reached, append returns `stream_full`; producers must slow down or wait for
 consumers to drain the stream.
 
-## External payload references
+## Large items {#large-items}
 
-Inline values use the shared Avro Value envelope. External references follow
-each SDK's existing storage contract rather than inventing another transport:
-
-| SDK | External reference behavior |
-| --- | --- |
-| Go | Appends and returns an opaque `PayloadReference`; storage upload and fetch remain application-owned. |
-| PHP | Appends and returns an opaque `payload_reference`; storage upload and fetch remain application-owned. |
-| Python | Uses the configured external-storage driver to upload, integrity-check, cache, fetch, and decode an external Avro envelope. Without a driver, callers can append or inspect an opaque `payload_reference`. |
-| Rust | Appends and returns an opaque reference and its metadata. The current Rust SDK does not claim an external-storage driver. |
-| TypeScript | Reads an opaque reference. Appended items are always inline. |
+An item can have at most 2 MiB when encoded, also with
+[external payload storage](../features/external-payload-storage.md). Store a larger
+value yourself, and append a reference to it, for example its URL.
 
 ## Coming from the embedded MessageStream {#workflow-streams-and-embedded-messagestream}
 

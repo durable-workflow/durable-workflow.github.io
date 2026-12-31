@@ -16,36 +16,31 @@
       "package": "go.durable-workflow.com/sdk",
       "operations": ["list", "describe", "subscribe", "append", "close", "error"],
       "workflow_authoring": true,
-      "cancellation": "context_cancels_in_flight_poll",
-      "external_payload_references": "opaque-reference"
+      "cancellation": "context_cancels_in_flight_poll"
     },
     "php": {
       "package": "durable-workflow/sdk",
       "operations": ["list", "describe", "subscribe", "append", "close", "error"],
       "workflow_authoring": true,
-      "cancellation": "callback_between_bounded_polls",
-      "external_payload_references": "opaque-reference"
+      "cancellation": "callback_between_bounded_polls"
     },
     "python": {
       "package": "durable-workflow",
       "operations": ["list", "describe", "subscribe", "append", "close", "error"],
       "workflow_authoring": true,
-      "cancellation": "task_or_event_cancels_in_flight_poll",
-      "external_payload_references": "read-write-with-configured-driver"
+      "cancellation": "task_or_event_cancels_in_flight_poll"
     },
     "rust": {
       "package": "durable-workflow",
       "operations": ["list", "describe", "subscribe", "append", "close", "error"],
       "workflow_authoring": true,
-      "cancellation": "dropping_future_cancels_in_flight_poll",
-      "external_payload_references": "opaque-reference"
+      "cancellation": "dropping_future_cancels_in_flight_poll"
     },
     "typescript": {
       "package": "@durable-workflow/sdk",
       "operations": ["list", "describe", "subscribe", "append", "close", "error"],
       "workflow_authoring": true,
-      "cancellation": "abort_signal_cancels_in_flight_poll",
-      "external_payload_references": "opaque-reference-read-only"
+      "cancellation": "abort_signal_cancels_in_flight_poll"
     }
   },
   "waterline": {

@@ -116,19 +116,12 @@ Wenn die konfigurierte Grenze ausstehender Elemente erreicht ist, liefert
 Anhängen `stream_full`. Erzeuger müssen langsamer werden oder warten, bis
 Verbraucher den Stream abgearbeitet haben.
 
-## Externe Nutzlastreferenzen {#external-payload-references}
+## Große Einträge {#large-items}
 
-Inline-Werte verwenden die gemeinsame Avro-Value-Envelope. Externe Referenzen
-folgen dem bestehenden Speichervertrag des jeweiligen SDKs, statt einen
-weiteren Transport einzuführen:
-
-| SDK | Verhalten externer Referenzen |
-| --- | --- |
-| Go | Hängt eine opake `PayloadReference` an und gibt sie zurück; Hochladen und Abrufen des Speichers bleiben Aufgabe der Anwendung. |
-| PHP | Hängt eine opake `payload_reference` an und gibt sie zurück; Hochladen und Abrufen des Speichers bleiben Aufgabe der Anwendung. |
-| Python | Verwendet den konfigurierten Treiber für externen Speicher zum Hochladen, Prüfen der Integrität, Zwischenspeichern, Abrufen und Decodieren einer externen Avro-Envelope. Ohne Treiber können Aufrufer eine opake `payload_reference` anhängen oder untersuchen. |
-| Rust | Hängt eine opake Referenz samt Metadaten an und gibt sie zurück. Das aktuelle Rust SDK beansprucht keinen Treiber für externen Speicher. |
-| TypeScript | Liest eine opake Referenz. Angehängte Elemente sind immer inline. |
+Ein Eintrag darf kodiert höchstens 2 MiB groß sein, auch mit
+[externem Nutzlastspeicher](../features/external-payload-storage.md). Speichern Sie
+einen größeren Wert selbst und hängen Sie einen Verweis darauf an, zum Beispiel
+seine URL.
 
 ## Vom eingebetteten MessageStream kommend {#workflow-streams-and-embedded-messagestream}
 

@@ -114,19 +114,12 @@ Acrescentar a um stream terminal é rejeitado. Quando o limite configurado de
 itens pendentes é alcançado, o acréscimo retorna `stream_full`; os produtores
 devem reduzir o ritmo ou aguardar que os consumidores esvaziem o stream.
 
-## Referências a payloads externos {#external-payload-references}
+## Itens grandes {#large-items}
 
-Valores inline usam o envelope Avro Value compartilhado. Referências externas
-seguem o contrato de armazenamento existente de cada SDK em vez de inventar
-outro transporte:
-
-| SDK | Comportamento da referência externa |
-| --- | --- |
-| Go | Acrescenta e retorna uma `PayloadReference` opaca; o upload e a busca no armazenamento continuam sob responsabilidade da aplicação. |
-| PHP | Acrescenta e retorna uma `payload_reference` opaca; o upload e a busca no armazenamento continuam sob responsabilidade da aplicação. |
-| Python | Usa o driver de armazenamento externo configurado para fazer upload, verificar a integridade, armazenar em cache, buscar e decodificar um envelope Avro externo. Sem um driver, os chamadores podem acrescentar ou inspecionar uma `payload_reference` opaca. |
-| Rust | Acrescenta e retorna uma referência opaca e seus metadados. O SDK Rust atual não declara suporte a um driver de armazenamento externo. |
-| TypeScript | Lê uma referência opaca. Os itens acrescentados são sempre inline. |
+Um item pode ter no máximo 2 MiB depois de codificado, também com
+[armazenamento externo de payloads](../features/external-payload-storage.md).
+Guarde você mesmo um valor maior e acrescente uma referência a ele, por exemplo
+a URL.
 
 ## Vindo do MessageStream embarcado {#workflow-streams-and-embedded-messagestream}
 

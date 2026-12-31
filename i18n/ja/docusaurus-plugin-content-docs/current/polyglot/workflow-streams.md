@@ -88,17 +88,9 @@ export const report = defineWorkflow('reports.daily', async (ctx) => {
 
 ライフサイクル状態は `open`、`closed`、`errored` です。型付きの説明は `last_offset`、`total_items`、`pending_items`、`error_reason` も公開します。終了したストリームへの追加は拒否します。設定された保留数の上限に達すると追加は `stream_full` を返します。生成側は速度を落とすか、消費側がストリームを処理するまで待つ必要があります。
 
-## 外部ペイロード参照 {#external-payload-references}
+## 大きな項目 {#large-items}
 
-インライン値は共有の Avro Value エンベロープを使います。外部参照は、別のトランスポートを発明せず、各 SDK の既存ストレージ契約に従います。
-
-| SDK | 外部参照の動作 |
-| --- | --- |
-| Go | 不透明な `PayloadReference` を追加し、返す。ストレージへのアップロードと取得はアプリケーションが引き続き所有する。 |
-| PHP | 不透明な `payload_reference` を追加し、返す。ストレージへのアップロードと取得はアプリケーションが引き続き所有する。 |
-| Python | 設定済みの外部ストレージドライバーで、外部 Avro エンベロープのアップロード、整合性検査、キャッシュ、取得、デコードを行う。ドライバーがない場合、呼び出し元は不透明な `payload_reference` を追加または検査できる。 |
-| Rust | 不透明な参照とそのメタデータを追加し、返す。現在の Rust SDK は外部ストレージドライバーの提供を表明していない。 |
-| TypeScript | 不透明な参照を読み取る。追加する項目は常にインラインになる。 |
+1つの項目は、[外部ペイロードストレージ](../features/external-payload-storage.md)を使う場合も、エンコード後に最大 2 MiB です。それより大きな値は自分で保存し、その URL などの参照を追加してください。
 
 ## 組み込み MessageStream からの移行 {#workflow-streams-and-embedded-messagestream}
 
