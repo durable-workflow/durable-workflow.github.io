@@ -1,0 +1,39 @@
+name: Code examples
+
+# The Go and Rust examples of the guides compile against the published SDKs.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'docs/**'
+      - static/stable-releases.json
+      - scripts/check-code-examples.js
+      - .github/workflows/code-examples.yml
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile the ${{ matrix.language }} examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [go, rust]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          persist-credentials: false
+      - run: node scripts/check-code-examples.js ${{ matrix.language }}
+        env:
+          GOTOOLCHAIN: auto
