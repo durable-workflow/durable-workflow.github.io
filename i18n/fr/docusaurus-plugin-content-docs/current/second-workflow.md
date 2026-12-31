@@ -122,8 +122,7 @@ func main() {
 		worker.RegisterActivity(&registry, Ship, ship),
 		worker.RegisterWorkflow(&registry, ProcessOrder, processOrder),
 		// Tells the Server that this workflow accepts the signal.
-		worker.RegisterSignal(&registry, ProcessOrder, Approve,
-			func(workflow.Context, Approval) error { return nil }),
+		worker.RegisterSignal(&registry, ProcessOrder, Approve, nil),
 	); err != nil {
 		log.Fatal(err)
 	}
@@ -308,6 +307,7 @@ python worker.py
 Enregistrez ceci sous `src/main.rs` :
 
 ```rust title="src/main.rs"
+use std::collections::HashMap;
 use std::time::Duration;
 
 use durable_workflow::{ActivityOptions, Client, Error, Result, Worker, json};
@@ -338,7 +338,7 @@ async fn main() -> Result<()> {
         )))
     });
     // Tells the Server that this workflow accepts the signal.
-    worker.declare_workflow_signals("orders.process", &["approve"])?;
+    worker.declare_workflow_signal::<(HashMap<String, String>,)>("orders.process", "approve")?;
 
     worker.register_activity("orders.check-stock", |ctx, input| async move {
         let attempt = ctx.retry_info().attempt_number();

@@ -176,7 +176,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
             None => Ok(json!(format!("{order_id} timed out"))),
         }
     });
-    worker.declare_workflow_signals("orders.approval", &["approve"])
+    worker.declare_workflow_signal::<(String,)>("orders.approval", "approve")
 }
 ```
 
