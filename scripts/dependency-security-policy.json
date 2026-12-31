@@ -5,7 +5,7 @@
     "js-yaml": "4.3.1",
     "nanoid": "3.3.17",
     "http-cache-semantics": "4.3.0",
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.25",
     "open": "11.0.0",
     "undici": "7.30.2",
     "body-parser": "1.20.9",
@@ -132,7 +132,7 @@
     {
       "advisory": "GHSA-8hjf-fpv2-qp3w",
       "dependency": "html-minifier-terser",
-      "reviewed_on": "2026-12-30",
+      "reviewed_on": "2026-12-31",
       "affected_versions": "<=8.0.0",
       "locked_versions": [
         "6.1.0",
@@ -148,18 +148,18 @@
         "repository_page_templates"
       ],
       "published_site_node_runtime": false,
-      "justification": "The advisory is about CPU time on crafted HTML. Docusaurus minifies only the pages of this repository, which are reviewed, and only during the static build. No visitor can supply HTML, and the published site runs no Node process. No version of html-minifier-terser fixes it. The affected versions are not fixed and the audit is not clean.",
+      "justification": "The advisory is about CPU time on crafted HTML. npm run build sets SKIP_HTML_MINIFICATION, so the published pages aren't minified and the package only stays installed as a dependency of Docusaurus. No visitor can supply HTML, and the published site runs no Node process. No version of html-minifier-terser fixes it. The affected versions are not fixed and the audit is not clean.",
       "review_when": [
         "a fixed html-minifier-terser release, or a Docusaurus release without the affected versions, becomes available",
         "the locked html-minifier-terser versions or their consumers change",
-        "the build reads HTML from outside this repository",
+        "the build minifies HTML again",
         "the published site adds request-time Node processing"
       ]
     },
     {
       "advisory": "GHSA-fqqw-8w82-9whr",
       "dependency": "html-minifier-terser",
-      "reviewed_on": "2026-12-30",
+      "reviewed_on": "2026-12-31",
       "affected_versions": "<=8.0.0",
       "locked_versions": [
         "6.1.0",
@@ -175,12 +175,11 @@
         "repository_page_templates"
       ],
       "published_site_node_runtime": false,
-      "justification": "The advisory needs untrusted text in the HTML and a template engine that processes the HTML after it was minified. Here the text comes from this repository's reviewed pages, and nothing runs the minified HTML as a template: the deploy workflow uploads the build to GitHub Pages, which serves the files as they are. On 2026-12-30, five live pages were compared with the deployed files. Cloudflare had removed the email_off comments, which switch its email protection off, and changed nothing else. No version of html-minifier-terser fixes it. The affected versions are not fixed and the audit is not clean.",
+      "justification": "The advisory needs untrusted text in HTML that is minified and then processed by a template engine. npm run build sets SKIP_HTML_MINIFICATION, so the published pages aren't minified and the package only stays installed as a dependency of Docusaurus. No version of html-minifier-terser fixes it. The affected versions are not fixed and the audit is not clean.",
       "review_when": [
         "a fixed html-minifier-terser release, or a Docusaurus release without the affected versions, becomes available",
         "the locked html-minifier-terser versions or their consumers change",
-        "the build reads HTML from outside this repository",
-        "a template engine, a Cloudflare Worker or a function processes the built HTML"
+        "the build minifies HTML again"
       ]
     }
   ]
