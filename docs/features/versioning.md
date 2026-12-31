@@ -11,7 +11,6 @@ keywords:
   - change workflow input
   - patched
   - getVersion
-  - staged patches
   - replay test
 ---
 
@@ -417,48 +416,8 @@ run. So change the input in this order:
 3. Remove the code for the old input when no open run has it.
 
 A new step has the same problem: an old worker can't continue a run that a new
-worker has sent into the new branch. Either stop the old workers before you
-start the new ones, or use a staged patch.
-
-### Staged patches {#staged-patches}
-
-With a staged patch, no run takes the new branch until you say so. The Server
-allows it only when every running worker of the task queue knows the change.
-In PHP and TypeScript there are no staged patches: stop the old workers first.
-
-Set `DW_WORKFLOW_TURN_ENROLLMENT=true` on every Server node first. Only runs that
-start after that can take a staged patch.
-
-1. **Name the change ID in the worker's settings,** and keep `patched()` in the
-   workflow:
-
-   | SDK | Setting |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. **Register the change** for the task queue, with an operator token:
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **Deploy the new workers.** A `GET` on the same address shows the change as
-   `unready` until every workflow worker of the queue names it. Then it shows
-   `inactive`. All runs still take the old branch.
-4. **Activate it:** send the same `POST` to
-   `.../staged-workflow-patches/activate`. From now on, a run that reaches the
-   change for the first time takes the new branch. You can't undo this.
-
-If you go back to workers that don't know the change, new decisions take the old
-branch again. Runs that already have a decision wait for a worker that knows it,
-so keep one running until they finish.
+worker has sent into the new branch. So stop the old workers before you start
+the new ones.
 
 ## Remove the old branch {#check-version-usage}
 
@@ -496,9 +455,6 @@ none of those runs is open, and leave it in place until then.
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-For a staged patch, keep the change ID in the worker's settings as long as
-`deprecatePatch()` is there.
 
 ### A change with several versions {#get-version}
 

@@ -270,7 +270,7 @@ Server 要求已记录一个胜出者为另一成员的 `SelectionResolved`，�
 | `min_supported` | 整数 | 是 | 代码支持的最旧版本。 |
 | `max_supported` | 整数 | 是 | 代码支持的最新版本。 |
 
-版本不在 `min_supported` 到 `max_supported` 之间，或最小值大于最大值时，返回 `409 invalid_commands`。属于其他命令的字段会被拒绝。[分阶段补丁](../features/versioning.md#staged-patches)的标记还可能以 `409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready` 或 `staged_workflow_patch_marker_mismatch` 拒绝。
+版本不在 `min_supported` 到 `max_supported` 之间，或最小值大于最大值时，返回 `409 invalid_commands`。属于其他命令的字段会被拒绝。分阶段补丁的标记还可能以 `409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready` 或 `staged_workflow_patch_marker_mismatch` 拒绝。
 
 ### `record_local_activity` {#record_local_activity}
 

@@ -11,7 +11,6 @@ keywords:
   - Workflow-Eingabe ändern
   - patched
   - getVersion
-  - gestufte Patches
   - Replay-Test
 ---
 
@@ -426,52 +425,7 @@ dieser Reihenfolge:
 
 Ein neuer Schritt hat dasselbe Problem: Ein alter Worker kann einen Lauf nicht
 fortsetzen, den ein neuer Worker in den neuen Zweig geschickt hat. Halten Sie
-entweder die alten Worker an, bevor Sie die neuen starten, oder verwenden Sie
-einen gestuften Patch.
-
-### Gestufte Patches {#staged-patches}
-
-Bei einem gestuften Patch nimmt kein Lauf den neuen Zweig, bevor Sie es sagen.
-Der Server erlaubt das erst, wenn jeder laufende Worker der Task-Queue die
-Änderung kennt.
-In PHP und TypeScript gibt es keine gestuften Patches: Halten Sie dort zuerst die alten Worker an.
-
-Setzen Sie zuerst auf jedem Server-Knoten `DW_WORKFLOW_TURN_ENROLLMENT=true`.
-Nur Läufe, die danach starten, können einen gestuften Patch nehmen.
-
-1. **Tragen Sie die Änderungs-ID in die Einstellungen des Workers ein** und
-   behalten Sie `patched()` im Workflow:
-
-   | SDK | Einstellung |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. **Registrieren Sie die Änderung** mit einem Operator-Token für die
-   Task-Queue:
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **Stellen Sie die neuen Worker bereit.** Ein `GET` auf dieselbe Adresse zeigt
-   die Änderung als `unready`, bis jeder Workflow-Worker der Queue sie nennt.
-   Danach zeigt es `inactive`. Alle Läufe nehmen weiterhin den alten Zweig.
-4. **Aktivieren Sie die Änderung:** Senden Sie dasselbe `POST` an
-   `.../staged-workflow-patches/activate`. Von nun an nimmt ein Lauf, der die
-   Änderung zum ersten Mal erreicht, den neuen Zweig. Das lässt sich nicht
-   rückgängig machen.
-
-Kehren Sie zu Workern zurück, die die Änderung nicht kennen, nehmen neue
-Entscheidungen wieder den alten Zweig. Läufe, die schon eine Entscheidung haben,
-warten auf einen Worker, der die Änderung kennt. Lassen Sie also einen laufen,
-bis sie fertig sind.
+deshalb die alten Worker an, bevor Sie die neuen starten.
 
 ## Den alten Zweig entfernen {#check-version-usage}
 
@@ -510,9 +464,6 @@ mehr offen ist. Lassen Sie ihn bis dahin stehen.
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-Bei einem gestuften Patch behalten Sie die Änderungs-ID in den Einstellungen des
-Workers, solange `deprecatePatch()` im Code steht.
 
 ### Eine Änderung mit mehreren Versionen {#get-version}
 

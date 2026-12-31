@@ -11,7 +11,6 @@ keywords:
   - ワークフロー入力の変更
   - patched
   - getVersion
-  - 段階的パッチ
   - リプレイテスト
 ---
 
@@ -391,37 +390,7 @@ test('a recorded order still replays', async () => {
 2. 古い Worker がすべてなくなったら、新しい入力を送り始めます。
 3. 古い入力を持つ開いている実行がなくなったら、そのためのコードを削除します。
 
-新しいステップにも同じ問題があります。新しい Worker が新しい分岐に進めた実行を、古い Worker は続けられません。新しい Worker を起動する前に古い Worker を止めるか、段階的パッチを使ってください。
-
-### 段階的パッチ {#staged-patches}
-
-段階的パッチを使うと、指示するまで、どの実行も新しい分岐を通りません。Server がそれを許可するのは、タスクキューで稼働中のすべての Worker がその変更を知っている場合だけです。PHP と TypeScript に段階的パッチはありません。先に古い Worker を止めてください。
-
-まず、すべての Server ノードで `DW_WORKFLOW_TURN_ENROLLMENT=true` を設定します。段階的パッチを使えるのは、その後に開始した実行だけです。
-
-1. **Worker の設定に変更 ID を指定**し、ワークフローには `patched()` を残します。
-
-   | SDK | 設定 |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. オペレータートークンを使い、タスクキューに**変更を登録**します。
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **新しい Worker をデプロイします。** 同じアドレスに `GET` を送ると、キューのすべてのワークフロー Worker がこの変更を指定するまでは `unready`、その後は `inactive` と表示されます。この段階では、すべての実行が引き続き古い分岐を通ります。
-4. **有効化します。** 同じ `POST` を `.../staged-workflow-patches/activate` に送ります。以後、初めてこの変更に到達した実行は新しい分岐を通ります。この操作は取り消せません。
-
-変更を知らない Worker に戻すと、新しい判断は再び古い分岐になります。すでに判断が済んだ実行は、変更を知っている Worker を待つため、それらが終わるまで一つは動かし続けてください。
+新しいステップにも同じ問題があります。新しい Worker が新しい分岐に進めた実行を、古い Worker は続けられません。そのため、新しい Worker を起動する前に古い Worker を止めてください。
 
 ## 古い分岐を削除する {#check-version-usage}
 
@@ -455,8 +424,6 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-段階的パッチの場合は、`deprecatePatch()` がある間、Worker の設定に変更 ID を残しておきます。
 
 ### 複数のバージョンがある変更 {#get-version}
 

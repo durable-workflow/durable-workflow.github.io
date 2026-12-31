@@ -270,7 +270,7 @@ Server は、もう一方のメンバーを勝者とする `SelectionResolved` �
 | `min_supported` | integer | はい | コードが対応する最も古いバージョン。 |
 | `max_supported` | integer | はい | コードが対応する最も新しいバージョン。 |
 
-`min_supported` から `max_supported` の範囲外のバージョン、または最大値を超える最小値は `409 invalid_commands` です。別のコマンドに属するフィールドは拒否されます。[段階的パッチ](../features/versioning.md#staged-patches)のマーカーは、`409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready`、`staged_workflow_patch_marker_mismatch` で拒否されることもあります。
+`min_supported` から `max_supported` の範囲外のバージョン、または最大値を超える最小値は `409 invalid_commands` です。別のコマンドに属するフィールドは拒否されます。段階的パッチのマーカーは、`409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready`、`staged_workflow_patch_marker_mismatch` で拒否されることもあります。
 
 ### `record_local_activity` {#record_local_activity}
 

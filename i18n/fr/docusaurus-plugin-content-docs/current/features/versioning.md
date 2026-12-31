@@ -11,7 +11,6 @@ keywords:
   - modifier l’entrée d’un workflow
   - patched
   - getVersion
-  - correctifs échelonnés
   - test de relecture
 ---
 
@@ -426,53 +425,7 @@ ordre :
 
 Une nouvelle étape pose le même problème : un ancien worker ne peut pas
 poursuivre une exécution qu’un nouveau worker a envoyée dans la nouvelle
-branche. Arrêtez les anciens workers avant de démarrer les nouveaux, ou utilisez
-un correctif échelonné.
-
-### Correctifs échelonnés {#staged-patches}
-
-Avec un correctif échelonné, aucune exécution ne prend la nouvelle branche tant
-que vous ne l’avez pas décidé. Le Server ne le permet que lorsque tous les
-workers en marche de la file de tâches connaissent la modification.
-PHP et TypeScript n’ont pas de correctifs échelonnés : arrêtez d’abord les anciens workers.
-
-Définissez d’abord `DW_WORKFLOW_TURN_ENROLLMENT=true` sur chaque nœud du Server.
-Seules les exécutions démarrées ensuite peuvent prendre un correctif échelonné.
-
-1. **Indiquez l’identifiant de changement dans les réglages du worker,** et
-   gardez `patched()` dans le workflow :
-
-   | SDK | Réglage |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. **Enregistrez la modification** pour la file de tâches, avec un jeton
-   d’opérateur :
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **Déployez les nouveaux workers.** Un `GET` sur la même adresse montre la
-   modification comme `unready` tant que certains workers de workflow de la file
-   ne l’indiquent pas, puis comme `inactive`. Toutes les exécutions prennent
-   encore l’ancienne branche.
-4. **Activez-la :** envoyez le même `POST` à
-   `.../staged-workflow-patches/activate`. À partir de là, une exécution qui
-   atteint la modification pour la première fois prend la nouvelle branche. Vous
-   ne pouvez pas annuler cette activation.
-
-Si vous revenez à des workers qui ne connaissent pas la modification, les
-nouvelles décisions prennent de nouveau l’ancienne branche. Les exécutions qui
-ont déjà une décision attendent un worker qui la connaît ; gardez-en donc un en
-marche jusqu’à ce qu’elles soient terminées.
+branche. Arrêtez donc les anciens workers avant de démarrer les nouveaux.
 
 ## Supprimer l’ancienne branche {#check-version-usage}
 
@@ -512,9 +465,6 @@ exécutions ne sera ouverte ; d’ici là, laissez-le en place.
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-Pour un correctif échelonné, gardez l’identifiant de changement dans les
-réglages du worker tant que `deprecatePatch()` est là.
 
 ### Une modification en plusieurs versions {#get-version}
 

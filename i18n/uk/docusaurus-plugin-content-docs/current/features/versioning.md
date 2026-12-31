@@ -11,7 +11,6 @@ keywords:
   - зміна вхідних даних workflow
   - patched
   - getVersion
-  - поетапні патчі
   - тест replay
 ---
 
@@ -419,48 +418,8 @@ SDK має також значення «off» і «block». Зі значенн
    запуск.
 
 Новий крок має ту саму проблему: старий worker не може продовжити запуск, який
-новий worker спрямував у нову гілку. Або зупиніть старі worker-и, перш ніж
-запускати нові, або використайте поетапний патч.
-
-### Поетапні патчі {#staged-patches}
-
-З поетапним патчем жоден запуск не йде новою гілкою, доки ви не дасте команди.
-Server дозволяє це, лише коли зміну знає кожен запущений worker цієї task queue.
-У PHP і TypeScript немає поетапних патчів: спершу зупиніть старі worker.
-
-Спершу встановіть `DW_WORKFLOW_TURN_ENROLLMENT=true` на кожному вузлі Server.
-Поетапний патч можуть використати лише запуски, розпочаті після цього.
-
-1. **Укажіть ідентифікатор зміни в налаштуваннях worker** і залиште `patched()`
-   у workflow:
-
-   | SDK | Налаштування |
-   | --- | --- |
-   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
-   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
-   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-
-2. **Зареєструйте зміну** для task queue за допомогою токена оператора:
-
-   ```bash
-   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
-     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-     -H "X-Namespace: default" \
-     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-     -H "Content-Type: application/json" \
-     -d '{"change_id": "orders.fraud-check"}'
-   ```
-
-3. **Розгорніть нові worker-и.** `GET` на ту саму адресу показує зміну як
-   `unready`, доки її не вкаже кожен workflow worker цієї черги. Потім показує
-   `inactive`. Усі запуски й далі йдуть старою гілкою.
-4. **Активуйте її:** надішліть той самий `POST` на
-   `.../staged-workflow-patches/activate`. Відтепер запуск, який уперше доходить
-   до зміни, іде новою гілкою. Скасувати це неможливо.
-
-Якщо ви повернетеся до worker-ів, які не знають цієї зміни, нові рішення знову
-йтимуть старою гілкою. Запуски, які вже мають рішення, чекають на worker, що її
-знає, тому тримайте один запущеним, доки вони не завершаться.
+новий worker спрямував у нову гілку. Тому зупиніть старі worker-и, перш ніж
+запускати нові.
 
 ## Видалення старої гілки {#check-version-usage}
 
@@ -499,9 +458,6 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
-
-Для поетапного патча зберігайте ідентифікатор зміни в налаштуваннях worker, доки
-в коді є `deprecatePatch()`.
 
 ### Зміна з кількома версіями {#get-version}
 

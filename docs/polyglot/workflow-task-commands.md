@@ -398,7 +398,7 @@ Records a versioning decision for a change. The Server records
 A version outside `min_supported` to `max_supported`, or a minimum above the
 maximum, is `409 invalid_commands`. A field that belongs to another command
 is refused. A marker for a
-[staged patch](../features/versioning.md#staged-patches) can also be refused with
+staged patch can also be refused with
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` or `staged_workflow_patch_marker_mismatch`.
 

@@ -400,7 +400,7 @@ Registra uma decisão de versionamento para uma mudança. O Server registra
 Uma versão fora do intervalo de `min_supported` a `max_supported`, ou um mínimo
 acima do máximo, é `409 invalid_commands`. Um campo que pertence a outro
 comando é recusado. Um marcador de um
-[patch em etapas](../features/versioning.md#staged-patches) também pode ser recusado com
+patch em etapas também pode ser recusado com
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` ou `staged_workflow_patch_marker_mismatch`.
 
