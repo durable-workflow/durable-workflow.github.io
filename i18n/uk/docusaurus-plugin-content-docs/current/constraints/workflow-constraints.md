@@ -64,8 +64,8 @@ Workflow переживає аварійне завершення, бо worker �
 | Прямі виклики HTTP, бази даних або кешу | `$context->activity()` |
 | Одночасні durable виклики | `$context->all()`, `$context->select()` |
 
-`replayNow()` викидає `ReplayClockUnavailable`, коли SDK не може підтвердити
-час; див. [Безпечний для replay час
+`replayNow()` — це час, коли завершилося останнє очікування workflow. В умовах
+очікування, запитах і оновленнях він викидає `ReplayClockUnavailable`; див. [Безпечний для replay час
 workflow](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time).
 
 </TabItem>

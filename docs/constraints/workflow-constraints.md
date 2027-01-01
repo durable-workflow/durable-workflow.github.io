@@ -64,8 +64,8 @@ workflow functions.
 | Direct HTTP, database or cache calls | `$context->activity()` |
 | Concurrent durable calls | `$context->all()`, `$context->select()` |
 
-`replayNow()` throws `ReplayClockUnavailable` where the SDK can't prove the
-time; see [Replay-safe workflow time](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time).
+`replayNow()` is the time when the workflow's last wait ended. In wait
+conditions, queries and updates it throws `ReplayClockUnavailable`; see [Replay-safe workflow time](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time).
 
 </TabItem>
 <TabItem value="python" label="Python">

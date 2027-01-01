@@ -57,7 +57,7 @@ import TabItem from '@theme/TabItem';
 | 直接调用 HTTP、数据库或缓存 | `$context->activity()` |
 | 并发的持久调用 | `$context->all()`、`$context->select()` |
 
-当 SDK 无法证明时间时，`replayNow()` 会抛出 `ReplayClockUnavailable`；参见[对重放安全的工作流时间](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time)。
+`replayNow()` 是工作流上一次等待结束的时间。在等待条件、查询和更新中，它会抛出 `ReplayClockUnavailable`；参见[对重放安全的工作流时间](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time)。
 
 </TabItem>
 <TabItem value="python" label="Python">

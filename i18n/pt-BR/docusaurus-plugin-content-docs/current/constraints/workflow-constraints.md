@@ -65,8 +65,9 @@ maps, goroutines, canais e E/S comum.
 | Chamadas diretas a HTTP, banco de dados ou cache | `$context->activity()` |
 | Chamadas duráveis concorrentes | `$context->all()`, `$context->select()` |
 
-`replayNow()` lança `ReplayClockUnavailable` quando o SDK não consegue comprovar
-o horário; consulte [Horário do workflow seguro para
+`replayNow()` é o horário em que terminou a última espera do workflow. Em
+condições de espera, consultas e atualizações, ele lança
+`ReplayClockUnavailable`; consulte [Horário do workflow seguro para
 replay](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time).
 
 </TabItem>
