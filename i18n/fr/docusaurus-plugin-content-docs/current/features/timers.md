@@ -204,18 +204,18 @@ mêmes valeurs à chaque relecture :
 | SDK | Horloge sûre à la relecture |
 | --- | --- |
 | Go | `ctx.Now()` renvoie le temps de workflow rejoué. |
-| PHP | `$context->replayNow()` renvoie le début de l’exécution, puis l’heure enregistrée de chaque étape durable consommée. |
+| PHP | `$context->replayNow()` renvoie le début de l’exécution, puis l’heure enregistrée de la fin de la dernière attente. |
 | Python | `ctx.replay_now()` avance comme celle de PHP ; `ctx.now()` reste à l’heure de début de l’exécution. |
 | Rust | `ctx.replay_now()` avance comme celle de PHP. |
 | TypeScript | `ctx.now()` avance comme celle de PHP. |
 
 Des lectures répétées entre deux étapes durables renvoient la même valeur :
 une boucle qui compare le temps du workflow à une échéance se termine donc.
-Là où les horloges PHP, Python et Rust ne peuvent pas établir une heure, par
+Là où les horloges Python et Rust ne peuvent pas établir une heure, par
 exemple juste après un effet de bord, elles lèvent une erreur au lieu de
 deviner ; consultez
 [Temps de workflow sûr à la relecture](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
-Dans ces cas, l’horloge de TypeScript conserve sa dernière valeur ; consultez
+Dans ces cas, les horloges de PHP et de TypeScript conservent leur dernière valeur ; consultez
 [`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 N’utilisez pas le temps du workflow pour ordonner des événements : plusieurs

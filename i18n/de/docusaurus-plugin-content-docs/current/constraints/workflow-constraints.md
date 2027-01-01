@@ -66,8 +66,8 @@ Goroutinen, Channels und gängige Ein- und Ausgabe.
 | Direkter HTTP-, Datenbank- oder Cache-Aufrufe | `$context->activity()` |
 | Gleichzeitiger dauerhafter Aufrufe | `$context->all()`, `$context->select()` |
 
-`replayNow()` löst `ReplayClockUnavailable` aus, wenn das SDK die Zeit nicht
-belegen kann; siehe [Replay-sichere
+`replayNow()` ist die Zeit, zu der das letzte Warten des Workflows endete. In
+Wartebedingungen, Queries und Updates löst es `ReplayClockUnavailable` aus; siehe [Replay-sichere
 Workflow-Zeit](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time).
 
 </TabItem>

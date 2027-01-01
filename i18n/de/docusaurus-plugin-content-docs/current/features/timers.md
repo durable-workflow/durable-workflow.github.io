@@ -201,18 +201,18 @@ Replay-sichere Uhr des SDK, die bei jedem Replay dieselben Werte liefert:
 | SDK | Replay-sichere Uhr |
 | --- | --- |
 | Go | `ctx.Now()` liefert die erneut abgespielte Workflow-Zeit. |
-| PHP | `$context->replayNow()` liefert den Start des Laufs, danach die aufgezeichnete Zeit jedes verbrauchten dauerhaften Schritts. |
+| PHP | `$context->replayNow()` liefert den Start des Laufs, danach die aufgezeichnete Zeit, zu der das letzte Warten endete. |
 | Python | `ctx.replay_now()` schreitet wie in PHP fort; `ctx.now()` bleibt auf der Startzeit des Laufs. |
 | Rust | `ctx.replay_now()` schreitet wie in PHP fort. |
 | TypeScript | `ctx.now()` schreitet wie in PHP fort. |
 
 Wiederholte Lesevorgänge zwischen zwei dauerhaften Schritten liefern denselben
 Wert, sodass eine Schleife endet, die die Workflow-Zeit mit einer Frist
-vergleicht. Wo die Uhren von PHP, Python und Rust eine Zeit nicht belegen
+vergleicht. Wo die Uhren von Python und Rust eine Zeit nicht belegen
 können, etwa direkt nach einem Seiteneffekt, lösen sie einen Fehler aus, statt
 zu raten; siehe
 [Replay-sichere Workflow-Zeit](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
-Die Uhr von TypeScript behält in diesen Fällen ihren letzten Wert; siehe
+Die Uhren von PHP und TypeScript behalten in diesen Fällen ihren letzten Wert; siehe
 [`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 Verwenden Sie die Workflow-Zeit nicht, um Ereignisse zu ordnen: Mehrere
