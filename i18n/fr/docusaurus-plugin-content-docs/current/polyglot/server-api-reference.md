@@ -429,9 +429,7 @@ pilote, comme `s3`, `gcs` ou `azure`, est refusée avec
 
 ### Enveloppe de référence de charge utile externe {#external-payload-reference-envelope}
 
-Server accepte les références du **runtime**, pas les références avec URI fournisseur des utilitaires embarqués. Une requête contenant `external_storage` est refusée avec HTTP `422` et `external_payload_unsupported`. Ne copiez pas de référence `file://`, `s3://`, `gs://` ou `azure://` dans une requête Server.
-
-L’enveloppe du runtime contient exactement `codec` et `external_payload` :
+Le Server n’accepte que les références à des valeurs qu’il stocke lui-même. L’enveloppe contient exactement `codec` et `external_payload` :
 
 ```json
 {

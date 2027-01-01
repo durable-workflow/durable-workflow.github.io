@@ -410,9 +410,7 @@ curl -X POST "$SERVER/api/activities" \
 
 ### Обгортка посилання на зовнішній payload {#external-payload-reference-envelope}
 
-Server приймає посилання **runtime**, а не посилання з URI провайдера, які використовують вбудовані допоміжні функції сховища. Запит із `external_storage` відхиляється з HTTP `422` і `external_payload_unsupported`. Не копіюйте посилання провайдера `file://`, `s3://`, `gs://` чи `azure://` у запит до Server.
-
-Конверт runtime містить рівно `codec` і `external_payload`:
+Server приймає лише посилання на значення, які він зберігає сам. Конверт містить рівно `codec` і `external_payload`:
 
 ```json
 {

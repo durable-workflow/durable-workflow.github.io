@@ -337,9 +337,7 @@ Las políticas permiten que sobres grandes contengan referencias estables en lug
 
 ### Sobre de referencia a carga útil externa {#external-payload-reference-envelope}
 
-Server acepta referencias del **runtime**, distintas de las referencias con URI de proveedor de los helpers embebidos. Una solicitud con `external_storage` se rechaza con HTTP `422` y `external_payload_unsupported`. No copies referencias `file://`, `s3://`, `gs://` o `azure://` en solicitudes a Server.
-
-El sobre del runtime contiene exactamente `codec` y `external_payload`:
+El Server solo acepta referencias a valores que él mismo almacena. El sobre contiene exactamente `codec` y `external_payload`:
 
 ```json
 {

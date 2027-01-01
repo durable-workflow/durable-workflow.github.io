@@ -332,9 +332,7 @@ curl -X POST "$SERVER/api/activities" \
 
 ### 外部ペイロード参照エンベロープ {#external-payload-reference-envelope}
 
-Server は**ランタイム参照**を受け付けます。組み込みストレージのヘルパーが使うプロバイダー URI 参照とは異なります。`external_storage` を含むリクエストは HTTP `422`、`external_payload_unsupported` で拒否されます。`file://`、`s3://`、`gs://`、`azure://` のプロバイダー参照を Server リクエストへコピーしないでください。
-
-ランタイムのエンベロープは `codec` と `external_payload` だけを持ちます。
+Server が受け付けるのは、Server 自身が保存した値への参照だけです。エンベロープは `codec` と `external_payload` だけを持ちます。
 
 ```json
 {

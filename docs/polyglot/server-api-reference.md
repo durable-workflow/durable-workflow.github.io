@@ -417,12 +417,8 @@ that names another driver, such as `s3`, `gcs` or `azure`, is refused with
 
 ### External Payload Reference Envelope
 
-Server accepts **runtime** references, not the provider-URI references used by
-embedded storage helpers. A request containing `external_storage` is rejected
-with HTTP `422` and `external_payload_unsupported`. Do not copy a `file://`,
-`s3://`, `gs://` or `azure://` provider reference into a Server request.
-
-The runtime payload envelope has exactly `codec` and `external_payload`:
+The Server accepts only references to values that it stores itself. The payload
+envelope has exactly `codec` and `external_payload`:
 
 ```json
 {
