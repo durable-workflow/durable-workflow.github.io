@@ -133,6 +133,9 @@ dans le même ordre. Dans un workflow, écrivez :
 | une boucle sur une `HashMap` qui démarre des étapes | une `BTreeMap`, ou des clés triées |
 | HTTP, des fichiers, une base de données | une activité |
 
+À chaque attente, le worker libère les valeurs de votre workflow. Un `Drop` dans un workflow s’exécute donc à chaque
+attente et ne doit pas provoquer de panic.
+
 Avant de changer les étapes d’un workflow qui a des exécutions ouvertes, lisez
 [Modifier un workflow pendant que des exécutions sont
 ouvertes](../features/versioning.md).

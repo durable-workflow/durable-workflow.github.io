@@ -115,6 +115,8 @@ async fn main() -> Result<()> {
 | 遍历 `HashMap` 并启动步骤的循环 | `BTreeMap`，或排好序的键 |
 | HTTP、文件、数据库 | 活动 |
 
+每次等待时，工作进程都会释放工作流中的值。因此，工作流中的 `Drop` 会在每次等待时运行，并且不得触发 panic。
+
 如果工作流有未关闭的运行，在更改其步骤之前，请阅读[在运行未关闭时修改工作流](../features/versioning.md)。
 
 ### 阻塞线程的代码 {#blocking-code}

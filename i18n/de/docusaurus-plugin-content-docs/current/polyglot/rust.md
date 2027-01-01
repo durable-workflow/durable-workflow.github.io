@@ -133,6 +133,9 @@ derselben Reihenfolge machen. Schreiben Sie in einem Workflow:
 | einer Schleife über eine `HashMap`, die Schritte startet | eine `BTreeMap` oder sortierte Schlüssel |
 | HTTP, Dateien, einer Datenbank | eine Aktivität |
 
+Bei jedem Warten gibt der Worker die Werte Ihres Workflows frei. Ein `Drop` in einem Workflow läuft deshalb bei
+jedem Warten und darf keinen Panic auslösen.
+
 Bevor Sie die Schritte eines Workflows ändern, der offene Läufe hat, lesen Sie
 [Einen Workflow ändern, während Läufe offen sind](../features/versioning.md).
 
