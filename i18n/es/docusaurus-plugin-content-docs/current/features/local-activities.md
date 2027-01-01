@@ -280,7 +280,10 @@ sistema al que llaman.
 
 Un worker que detienes, por ejemplo en un despliegue, termina primero sus actividades
 locales. Tiene para ello [tanto tiempo](../deployment.md#sdk-worker-pod-shutdown) como para
-las actividades normales.
+las actividades normales. Si una no termina en ese tiempo en la ruta en línea, también porque espera su
+siguiente intento, el siguiente worker la ejecuta de nuevo desde el primer intento. Por eso, tras
+perder o detener un worker, una actividad local puede ejecutarse más veces de las que permite su
+política de reintentos.
 
 En la ruta preparada, un intento que un worker perdido dejó en ejecución se
 registra como interrumpido cuando vence su lease, y se reintenta si quedan
