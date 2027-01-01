@@ -265,6 +265,9 @@ idempotency key to the system they call.
 
 A worker that you stop, for example in a deployment, finishes its local activities first. It
 has [as much time for that](../deployment.md#sdk-worker-pod-shutdown) as for ordinary activities.
+If one doesn't finish in that time on the inline path, also because it's waiting for its next
+attempt, the next worker runs it again from its first attempt. So after a worker is lost or stopped,
+a local activity can run more often than its retry policy allows.
 
 On the prepared path, an attempt that a lost worker left running is recorded
 as interrupted once its lease runs out, and retried if attempts remain.

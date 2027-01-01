@@ -283,7 +283,10 @@ transmettant une clé d’idempotence au système qu’elles appellent.
 
 Un worker que vous arrêtez, par exemple lors d’un déploiement, termine d’abord ses activités
 locales. Il a pour cela [autant de temps](../deployment.md#sdk-worker-pod-shutdown) que pour
-les activités ordinaires.
+les activités ordinaires. Si l’une d’elles ne se termine pas dans ce délai sur le chemin en ligne, y
+compris parce qu’elle attend sa prochaine tentative, le worker suivant la relance depuis la première
+tentative. Après la perte ou l’arrêt d’un worker, une activité locale peut donc s’exécuter plus
+souvent que sa politique de relance ne le permet.
 
 Sur le chemin préparé, une tentative qu’un worker perdu a laissée en cours est
 enregistrée comme interrompue une fois son bail écoulé, puis relancée s’il

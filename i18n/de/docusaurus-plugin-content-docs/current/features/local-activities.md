@@ -282,7 +282,10 @@ Idempotenzschlüssel übergeben.
 
 Ein Worker, den Sie anhalten, etwa bei einem Deployment, schließt seine lokalen Aktivitäten
 zuerst ab. Er hat dafür [so viel Zeit](../deployment.md#sdk-worker-pod-shutdown) wie für
-gewöhnliche Aktivitäten.
+gewöhnliche Aktivitäten. Wird eine auf dem Inline-Pfad in dieser Zeit nicht fertig, auch weil sie auf
+ihren nächsten Versuch wartet, führt der nächste Worker sie wieder ab dem ersten Versuch aus. Nach
+einem verlorenen oder angehaltenen Worker kann eine lokale Aktivität also öfter laufen, als ihre
+Wiederholungsrichtlinie erlaubt.
 
 Auf dem vorbereiteten Pfad wird ein Versuch, den ein verlorener Worker laufend
 zurückgelassen hat, als unterbrochen aufgezeichnet, sobald seine Lease abläuft,

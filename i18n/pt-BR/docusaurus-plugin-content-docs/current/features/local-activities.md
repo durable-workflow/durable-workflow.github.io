@@ -279,7 +279,10 @@ sistema que elas chamam.
 
 Um worker que você para, por exemplo em uma implantação, termina primeiro suas atividades
 locais. Ele tem para isso [tanto tempo](../deployment.md#sdk-worker-pod-shutdown) quanto para
-as atividades comuns.
+as atividades comuns. Se uma não terminar nesse tempo no caminho inline, também porque está esperando
+a próxima tentativa, o próximo worker a executa de novo desde a primeira tentativa. Por isso, depois
+que um worker é perdido ou parado, uma atividade local pode rodar mais vezes do que sua política de
+retentativa permite.
 
 No caminho preparado, uma tentativa que um worker perdido deixou rodando é
 registrada como interrompida quando seu lease se esgota, e passa por
