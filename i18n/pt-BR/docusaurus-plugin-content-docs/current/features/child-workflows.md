@@ -178,7 +178,7 @@ class FulfilOrder:
 `start_child_workflow` também aceita `cancellation_policy`, `retry_policy`
 (uma `ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
 `run_timeout_seconds` e `result_type`. Sem `workflow_id`, o Server atribui o
-ID do filho. Um ID inválido lança `ValueError` antes de qualquer envio, e um
+ID do filho. Um ID inválido falha a tarefa de workflow antes de qualquer envio, e um
 Server que não anuncia `child_workflow_explicit_id` falha a tarefa de workflow
 com `child_workflow_explicit_id_unavailable`.
 

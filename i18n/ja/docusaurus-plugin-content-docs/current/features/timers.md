@@ -80,7 +80,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` は、整数秒の正の期間を受け取ります。そのエラーはすぐに返してください。
+`workflow.Sleep` は、期間を整数秒に切り上げます。そのエラーはすぐに返してください。
 SDK はそのエラーを使って、ワークフローをタイマーの位置で中断します。
 
 </TabItem>
@@ -122,8 +122,7 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` は整数秒を受け取ります。`ctx.sleep(seconds)` は float も
-受け付けます。
+`ctx.sleep(seconds)` は、小数を含む任意の数値を受け取ります。`ctx.start_timer(seconds)` も同じ呼び出しです。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -157,7 +156,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` は、負でない整数の秒数を受け取ります。
+`ctx.sleep(seconds)` は、小数を含む任意の数値を受け取ります。
 
 </TabItem>
 </Tabs>
@@ -169,11 +168,11 @@ Server は遅延を整数秒で保存します。各 SDK は、コマンドを�
 
 | SDK | 受け付ける遅延 | 変換 |
 | --- | --- | --- |
-| Go | `time.Duration` | 正の整数秒でなければなりません。 |
+| Go | `time.Duration` | 次の整数秒に切り上げます。0 未満は 0 として扱います。 |
 | PHP | `int`、`float`、期間文字列、`DateInterval` | 次の整数秒に切り上げられるため、`0.1` は `1` になります。 |
-| Python | `start_timer(int)`、`sleep(float)` | `sleep()` は次の整数秒に切り上げます。 |
+| Python | `int`、`float` | 次の整数秒に切り上げます。0 未満は 0 として扱います。 |
 | Rust | `std::time::Duration` | 次の整数秒に切り上げられます。 |
-| TypeScript | `number` | 負でない整数の秒数でなければなりません。 |
+| TypeScript | `number` | 次の整数秒に切り上げます。0 未満は 0 として扱います。 |
 
 同じ長さの期間は同一の履歴を記録するため、PHP では `'30 minutes'` と `1800` は同じタイマー
 としてリプレイされます。実時間を待ってはならないテストでは、SDK のテストツールを使えます。

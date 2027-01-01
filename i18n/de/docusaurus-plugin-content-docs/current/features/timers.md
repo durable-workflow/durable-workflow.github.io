@@ -85,7 +85,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` nimmt eine positive Dauer aus ganzen Sekunden entgegen. Geben
+`workflow.Sleep` rundet eine Dauer auf ganze Sekunden auf. Geben
 Sie seinen Fehler sofort zurück: Das SDK verwendet ihn, um den Workflow am Timer
 anzuhalten.
 
@@ -128,8 +128,8 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` nimmt ganze Sekunden entgegen; `ctx.sleep(seconds)`
-akzeptiert auch einen Float.
+`ctx.sleep(seconds)` nimmt jede Zahl entgegen, auch Bruchteile.
+`ctx.start_timer(seconds)` ist derselbe Aufruf.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -163,8 +163,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` nimmt eine ganze, nicht negative Anzahl von Sekunden
-entgegen.
+`ctx.sleep(seconds)` nimmt jede Zahl entgegen, auch Bruchteile.
 
 </TabItem>
 </Tabs>
@@ -176,11 +175,11 @@ Dauertyp um, bevor es den Befehl sendet:
 
 | SDK | Akzeptierte Verzögerung | Umwandlung |
 | --- | --- | --- |
-| Go | `time.Duration` | Muss eine positive ganze Anzahl von Sekunden sein. |
+| Go | `time.Duration` | Wird auf die nächste ganze Sekunde aufgerundet. Unter 0 zählt als 0. |
 | PHP | `int`, `float`, Dauer-String, `DateInterval` | Wird auf die nächste ganze Sekunde aufgerundet, sodass aus `0.1` der Wert `1` wird. |
-| Python | `start_timer(int)`, `sleep(float)` | `sleep()` rundet auf die nächste ganze Sekunde auf. |
+| Python | `int`, `float` | Wird auf die nächste ganze Sekunde aufgerundet. Unter 0 zählt als 0. |
 | Rust | `std::time::Duration` | Wird auf die nächste ganze Sekunde aufgerundet. |
-| TypeScript | `number` | Muss eine ganze, nicht negative Anzahl von Sekunden sein. |
+| TypeScript | `number` | Wird auf die nächste ganze Sekunde aufgerundet. Unter 0 zählt als 0. |
 
 Gleichwertige Dauern zeichnen identische Historie auf, sodass `'30 minutes'`
 und `1800` in PHP als derselbe Timer erneut abgespielt werden. Tests, die nicht

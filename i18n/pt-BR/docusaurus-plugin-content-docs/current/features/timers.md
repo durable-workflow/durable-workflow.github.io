@@ -85,7 +85,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` recebe uma duração positiva em segundos inteiros. Devolva o
+`workflow.Sleep` arredonda a duração para cima, em segundos inteiros. Devolva o
 erro dela imediatamente: o SDK o usa para suspender o workflow no
 temporizador.
 
@@ -128,8 +128,8 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` recebe segundos inteiros; `ctx.sleep(seconds)`
-também aceita um float.
+`ctx.sleep(seconds)` aceita qualquer número, também com casas decimais.
+`ctx.start_timer(seconds)` é a mesma chamada.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -163,7 +163,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` recebe um número inteiro e não negativo de segundos.
+`ctx.sleep(seconds)` aceita qualquer número, também com casas decimais.
 
 </TabItem>
 </Tabs>
@@ -175,11 +175,11 @@ de duração antes de enviar o comando:
 
 | SDK | Atraso aceito | Conversão |
 | --- | --- | --- |
-| Go | `time.Duration` | Precisa ser um número positivo e inteiro de segundos. |
+| Go | `time.Duration` | Arredondado para cima até o próximo segundo inteiro. Abaixo de 0 conta como 0. |
 | PHP | `int`, `float`, string de duração, `DateInterval` | Arredondado para cima até o próximo segundo inteiro, então `0.1` vira `1`. |
-| Python | `start_timer(int)`, `sleep(float)` | `sleep()` arredonda para cima até o próximo segundo inteiro. |
+| Python | `int`, `float` | Arredondado para cima até o próximo segundo inteiro. Abaixo de 0 conta como 0. |
 | Rust | `std::time::Duration` | Arredondado para cima até o próximo segundo inteiro. |
-| TypeScript | `number` | Precisa ser um número inteiro e não negativo de segundos. |
+| TypeScript | `number` | Arredondado para cima até o próximo segundo inteiro. Abaixo de 0 conta como 0. |
 
 Durações equivalentes registram um histórico idêntico, então `'30 minutes'` e
 `1800` fazem replay como o mesmo temporizador em PHP. Testes que não podem

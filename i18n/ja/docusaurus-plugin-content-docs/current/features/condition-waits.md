@@ -76,7 +76,7 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` には期限がありません。`Timeout` を指定した `workflow.AwaitCondition` を使い、述語が読み取る状態をシグナルハンドラーで変更してください。期限が先に来ると、`AwaitCondition` は `false` を返します。`Timeout` は整数秒です。Go ドキュメントの[シグナル](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)を参照してください。
+`workflow.AwaitSignal` には期限がありません。`Timeout` を指定した `workflow.AwaitCondition` を使い、述語が読み取る状態をシグナルハンドラーで変更してください。期限が先に来ると、`AwaitCondition` は `false` を返します。`Timeout` は整数秒に切り上げられます。Go ドキュメントの[シグナル](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -191,12 +191,12 @@ export const orderApproval = defineWorkflow(
 );
 ```
 
-期限が先に来ると、`timeout` を指定した `ctx.waitForSignal()` は `null` に、`ctx.condition(key, predicate, { timeout })` は `false` に解決されます。どちらのタイムアウトも整数秒です。TypeScript API リファレンスの[`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition)を参照してください。
+期限が先に来ると、`timeout` を指定した `ctx.waitForSignal()` は `null` に、`ctx.condition(key, predicate, { timeout })` は `false` に解決されます。どちらも任意の秒数を受け取ります。TypeScript API リファレンスの[`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition)を参照してください。
 
 </TabItem>
 </Tabs>
 
-制限時間を省略すると、条件が満たされるまでいつまでも待ちます。制限時間は整数秒です。
+制限時間を省略すると、条件が満たされるまでいつまでも待ちます。1 秒未満の端数は切り上げられます。
 
 ## 両方が起きたときにどちらが優先されるか {#which-input-wins}
 

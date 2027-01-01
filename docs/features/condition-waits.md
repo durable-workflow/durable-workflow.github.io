@@ -84,7 +84,7 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` has no deadline. Use `workflow.AwaitCondition` with a
 `Timeout`, and let the signal handler change the state that the predicate
 reads. `AwaitCondition` returns `false` when the deadline wins. A `Timeout` is
-whole seconds. See [Signals](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) in the Go documentation.
+rounded up to whole seconds. See [Signals](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -209,14 +209,14 @@ export const orderApproval = defineWorkflow(
 
 `ctx.waitForSignal()` with a `timeout` resolves to `null` when the deadline
 wins. `ctx.condition(key, predicate, { timeout })` resolves to `false`. Both
-timeouts are whole seconds. See [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) in
+take any number of seconds. See [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) in
 the TypeScript API reference.
 
 </TabItem>
 </Tabs>
 
-Leave the time limit out to wait for as long as it takes. Time limits are whole
-seconds.
+Leave the time limit out to wait for as long as it takes. A fraction of a second
+is rounded up.
 
 ## Who wins when both happen {#which-input-wins}
 

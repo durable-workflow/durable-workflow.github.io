@@ -84,7 +84,7 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` não tem prazo. Use `workflow.AwaitCondition` com um
 `Timeout` e deixe o handler do sinal mudar o estado que o predicado lê.
 `AwaitCondition` devolve `false` quando o prazo vence primeiro. Um `Timeout` é
-dado em segundos inteiros. Consulte
+arredondado para cima, em segundos inteiros. Consulte
 [Sinais](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) na
 documentação do Go.
 
@@ -213,13 +213,13 @@ export const orderApproval = defineWorkflow(
 
 `ctx.waitForSignal()` com um `timeout` resulta em `null` quando o prazo vence
 primeiro. `ctx.condition(key, predicate, { timeout })` resulta em `false`. Os
-dois timeouts são dados em segundos inteiros. Consulte [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) na referência da API de TypeScript.
+dois aceitam qualquer número de segundos. Consulte [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>
 
-Omita o limite de tempo para esperar o quanto for preciso. Limites de tempo são
-dados em segundos inteiros.
+Omita o limite de tempo para esperar o quanto for preciso. Uma fração de
+segundo é arredondada para cima.
 
 ## Quem vence quando as duas coisas acontecem {#which-input-wins}
 

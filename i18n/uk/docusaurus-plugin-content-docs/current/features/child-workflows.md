@@ -186,8 +186,8 @@ class FulfilOrder:
 `start_child_workflow` також приймає `cancellation_policy`, `retry_policy`
 (`ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
 `run_timeout_seconds` і `result_type`. Без `workflow_id` Server призначає
-ідентифікатор дочірнього workflow сам. Недійсний ідентифікатор викликає
-`ValueError` ще до надсилання будь-чого, а Server, який не оголошує
+ідентифікатор дочірнього workflow сам. Недійсний ідентифікатор завершує
+workflow task невдачею ще до надсилання будь-чого, а Server, який не оголошує
 `child_workflow_explicit_id`, завершує workflow task невдачею з
 `child_workflow_explicit_id_unavailable`.
 

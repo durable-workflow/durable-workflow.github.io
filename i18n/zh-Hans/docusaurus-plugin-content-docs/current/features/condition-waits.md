@@ -76,7 +76,7 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` 没有截止时间。请使用带 `Timeout` 的 `workflow.AwaitCondition`，并在信号处理器中修改谓词所读取的状态。如果截止时间先到，`AwaitCondition` 返回 `false`。`Timeout` 以整秒为单位。参见 Go 文档中的[信号](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)。
+`workflow.AwaitSignal` 没有截止时间。请使用带 `Timeout` 的 `workflow.AwaitCondition`，并在信号处理器中修改谓词所读取的状态。如果截止时间先到，`AwaitCondition` 返回 `false`。`Timeout` 会向上取整到整秒。参见 Go 文档中的[信号](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -191,12 +191,12 @@ export const orderApproval = defineWorkflow(
 );
 ```
 
-如果截止时间先到，带 `timeout` 的 `ctx.waitForSignal()` 解析为 `null`，`ctx.condition(key, predicate, { timeout })` 解析为 `false`。两种超时都以整秒为单位。参见 TypeScript API 参考中的[`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition)。
+如果截止时间先到，带 `timeout` 的 `ctx.waitForSignal()` 解析为 `null`，`ctx.condition(key, predicate, { timeout })` 解析为 `false`。两者都接受任意秒数。参见 TypeScript API 参考中的[`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition)。
 
 </TabItem>
 </Tabs>
 
-不设置时间限制，就会一直等到条件成立。时间限制以整秒为单位。
+不设置时间限制，就会一直等到条件成立。不足一秒的部分会向上取整。
 
 ## 两者都发生时以哪个为准 {#which-input-wins}
 

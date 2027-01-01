@@ -163,7 +163,7 @@ class FulfilOrder:
 `start_child_workflow` 还接受 `cancellation_policy`、`retry_policy`（一个
 `ChildWorkflowRetryPolicy`）、`execution_timeout_seconds`、
 `run_timeout_seconds` 和 `result_type`。未提供 `workflow_id` 时，由 Server 分配子工作流的 ID。
-无效的 ID 会在发送任何内容之前抛出 `ValueError`；如果 Server 未声明
+无效的 ID 会在发送任何内容之前使工作流任务失败；如果 Server 未声明
 `child_workflow_explicit_id`，工作流任务会以 `child_workflow_explicit_id_unavailable` 失败。
 
 </TabItem>

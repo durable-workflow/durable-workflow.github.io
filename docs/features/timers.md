@@ -80,7 +80,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` takes a positive duration of whole seconds. Return its error
+`workflow.Sleep` rounds a duration up to whole seconds. Return its error
 straight away: the SDK uses it to suspend the workflow at the timer.
 
 </TabItem>
@@ -121,8 +121,8 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` takes whole seconds; `ctx.sleep(seconds)` also
-accepts a float.
+`ctx.sleep(seconds)` takes any number, also a fraction. `ctx.start_timer(seconds)`
+is the same call.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -156,7 +156,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` takes a whole, non-negative number of seconds.
+`ctx.sleep(seconds)` takes any number, also a fraction.
 
 </TabItem>
 </Tabs>
@@ -168,11 +168,11 @@ type before it sends the command:
 
 | SDK | Accepted delay | Conversion |
 | --- | --- | --- |
-| Go | `time.Duration` | Must be a positive whole number of seconds. |
+| Go | `time.Duration` | Rounded up to the next whole second. Below 0 counts as 0. |
 | PHP | `int`, `float`, duration string, `DateInterval` | Rounded up to the next whole second, so `0.1` becomes `1`. |
-| Python | `start_timer(int)`, `sleep(float)` | `sleep()` rounds up to the next whole second. |
+| Python | `int`, `float` | Rounded up to the next whole second. Below 0 counts as 0. |
 | Rust | `std::time::Duration` | Rounded up to the next whole second. |
-| TypeScript | `number` | Must be a whole, non-negative number of seconds. |
+| TypeScript | `number` | Rounded up to the next whole second. Below 0 counts as 0. |
 
 Equivalent durations record identical history, so `'30 minutes'` and `1800`
 replay as the same timer in PHP. Tests that must not wait for real time can

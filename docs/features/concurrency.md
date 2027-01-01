@@ -436,9 +436,9 @@ signal receives the next signal.
 
 **Only a losing activity or timer can be cancelled on its own.** For a child, a
 child group or a signal wait, the cancel call from the examples fails and
-nothing is sent. In TypeScript, that fails the workflow task, even if the
-workflow catches the error, and the run waits for corrected code. To stop a child or a child group in PHP, Python, Rust and
-TypeScript, run the race in a [cancellation scope](./cancel-and-terminate.md#cancellation-scopes)
+nothing is sent. In Python and TypeScript, that fails the workflow task, even if the
+workflow catches the error, and the run waits for corrected code. In an update handler, only that update fails.
+To stop a child or a child group in PHP, Python, Rust and TypeScript, run the race in a [cancellation scope](./cancel-and-terminate.md#cancellation-scopes)
 and cancel the scope. In Python and Rust, await the loser's handle after that.
 
 For an approval with a deadline you don't need a race. Give the condition a

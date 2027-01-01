@@ -84,7 +84,7 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` не має дедлайну. Використовуйте `workflow.AwaitCondition`
 з `Timeout`, а стан, який читає предикат, змінюйте в обробнику signal.
 `AwaitCondition` повертає `false`, коли дедлайн настає раніше. `Timeout`
-задається в цілих секундах. Див.
+округлюється вгору до цілих секунд. Див.
 [Signals](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) у
 документації Go.
 
@@ -211,14 +211,14 @@ export const orderApproval = defineWorkflow(
 ```
 
 `ctx.waitForSignal()` з `timeout` дає `null`, коли дедлайн настає раніше.
-`ctx.condition(key, predicate, { timeout })` дає `false`. Обидва тайм-аути
-задаються в цілих секундах. Див. [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) у довіднику TypeScript API.
+`ctx.condition(key, predicate, { timeout })` дає `false`. Обидва
+приймають будь-яке число секунд. Див. [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>
 
-Не задавайте обмеження часу, щоб чекати стільки, скільки потрібно. Обмеження
-часу задаються в цілих секундах.
+Не задавайте обмеження часу, щоб чекати стільки, скільки потрібно. Частка
+секунди округлюється вгору.
 
 ## Що перемагає, коли стається і те, і те {#which-input-wins}
 

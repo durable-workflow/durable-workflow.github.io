@@ -440,8 +440,8 @@ que uma espera posterior pelo mesmo sinal receba o próximo sinal.
 
 **Só uma atividade ou um temporizador perdedor pode ser cancelado separadamente.** Para um filho,
 um grupo de filhos ou uma espera por sinal, a chamada de cancelamento dos
-exemplos falha e nada é enviado. Em TypeScript, isso faz
-a tarefa de workflow falhar, mesmo que o workflow capture o erro, e a execução espera código corrigido. Para parar um
+exemplos falha e nada é enviado. Em Python e TypeScript, isso faz
+a tarefa de workflow falhar, mesmo que o workflow capture o erro, e a execução espera código corrigido. Em um handler de atualização, só essa atualização falha. Para parar um
 filho ou um grupo de filhos em PHP, Python, Rust e TypeScript, execute a disputa em um
 [escopo](./cancel-and-terminate.md#cancellation-scopes) e cancele o escopo. Em Python e Rust, espere depois o handle do perdedor.
 
