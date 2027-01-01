@@ -12,7 +12,7 @@
     "sdk-typescript": "0.13.0",
     "server": "3.84.0",
     "waterline": "2.25.13",
-    "workflow": "2.52.0"
+    "workflow": "2.52.1"
   },
   "helm_chart": {
     "app_version": "3.84.0",
