@@ -133,6 +133,9 @@ el mismo orden. En un workflow, escribe:
 | un bucle sobre un `HashMap` que inicia pasos | un `BTreeMap` o claves ordenadas |
 | HTTP, archivos, una base de datos | una actividad |
 
+En cada espera, el worker libera los valores de tu workflow. Por eso, un `Drop` en un workflow se ejecuta en cada
+espera y no debe provocar un panic.
+
 Antes de cambiar los pasos de un workflow que tiene ejecuciones abiertas, lee
 [Cambiar un workflow con ejecuciones abiertas](../features/versioning.md).
 

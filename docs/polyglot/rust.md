@@ -124,6 +124,9 @@ then take the same steps in the same order. In a workflow, write:
 | a loop over a `HashMap` that starts steps | a `BTreeMap`, or sorted keys |
 | HTTP, files, a database | an activity |
 
+At every wait, the worker drops the values of your workflow. So a `Drop` in a workflow runs at every wait, and
+it must not panic.
+
 Before you change the steps of a workflow that has open runs, read [Versioning](../features/versioning.md).
 
 ### Code that blocks a thread {#blocking-code}
