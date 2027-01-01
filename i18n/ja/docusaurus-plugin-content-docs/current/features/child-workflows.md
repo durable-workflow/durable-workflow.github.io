@@ -166,7 +166,7 @@ class FulfilOrder:
 `start_child_workflow` は `cancellation_policy`、`retry_policy`
 （`ChildWorkflowRetryPolicy`）、`execution_timeout_seconds`、`run_timeout_seconds`、
 `result_type` も受け取ります。`workflow_id` を指定しない場合は、Server が子の ID を割り当てます。
-無効な ID は何かが送信される前に `ValueError` を送出し、`child_workflow_explicit_id` を
+無効な ID は何かが送信される前にワークフロータスクを失敗させ、`child_workflow_explicit_id` を
 公開していない Server では、ワークフロータスクが `child_workflow_explicit_id_unavailable` で失敗します。
 
 </TabItem>

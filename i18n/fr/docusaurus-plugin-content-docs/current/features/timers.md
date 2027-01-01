@@ -87,7 +87,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` prend une durée positive en secondes entières. Renvoyez son
+`workflow.Sleep` arrondit la durée à la seconde entière supérieure. Renvoyez son
 erreur immédiatement : le SDK s’en sert pour suspendre le workflow sur le
 temporisateur.
 
@@ -130,8 +130,8 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` prend des secondes entières ; `ctx.sleep(seconds)`
-accepte aussi un nombre à virgule flottante.
+`ctx.sleep(seconds)` prend n’importe quel nombre, même décimal.
+`ctx.start_timer(seconds)` est le même appel.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -165,7 +165,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` prend un nombre de secondes entier et non négatif.
+`ctx.sleep(seconds)` prend n’importe quel nombre, même décimal.
 
 </TabItem>
 </Tabs>
@@ -177,11 +177,11 @@ type de durée avant d’envoyer la commande :
 
 | SDK | Délai accepté | Conversion |
 | --- | --- | --- |
-| Go | `time.Duration` | Doit être un nombre entier positif de secondes. |
+| Go | `time.Duration` | Arrondi à la seconde entière supérieure. Une valeur inférieure à 0 compte comme 0. |
 | PHP | `int`, `float`, chaîne de durée, `DateInterval` | Arrondi à la seconde entière supérieure : `0.1` devient `1`. |
-| Python | `start_timer(int)`, `sleep(float)` | `sleep()` arrondit à la seconde entière supérieure. |
+| Python | `int`, `float` | Arrondi à la seconde entière supérieure. Une valeur inférieure à 0 compte comme 0. |
 | Rust | `std::time::Duration` | Arrondi à la seconde entière supérieure. |
-| TypeScript | `number` | Doit être un nombre de secondes entier et non négatif. |
+| TypeScript | `number` | Arrondi à la seconde entière supérieure. Une valeur inférieure à 0 compte comme 0. |
 
 Des durées équivalentes enregistrent un historique identique : en PHP,
 `'30 minutes'` et `1800` sont rejoués comme le même temporisateur. Les tests

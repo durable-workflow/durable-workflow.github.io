@@ -74,7 +74,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` 接受一个由整秒构成的正时长。请立即返回它的错误：
+`workflow.Sleep` 将时长向上取整到整秒。请立即返回它的错误：
 SDK 用该错误让工作流在定时器处挂起。
 
 </TabItem>
@@ -115,7 +115,7 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` 接受整秒；`ctx.sleep(seconds)` 还接受浮点数。
+`ctx.sleep(seconds)` 接受任意数值，包括小数。`ctx.start_timer(seconds)` 是同一个调用。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -149,7 +149,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` 接受一个非负的整秒数。
+`ctx.sleep(seconds)` 接受任意数值，包括小数。
 
 </TabItem>
 </Tabs>
@@ -160,11 +160,11 @@ Server 以整秒存储延迟。每个 SDK 在发送命令之前都会转换自�
 
 | SDK | 接受的延迟 | 转换 |
 | --- | --- | --- |
-| Go | `time.Duration` | 必须是正的整秒数。 |
+| Go | `time.Duration` | 向上取整到下一个整秒。小于 0 按 0 处理。 |
 | PHP | `int`、`float`、时长字符串、`DateInterval` | 向上取整到下一个整秒，因此 `0.1` 会变成 `1`。 |
-| Python | `start_timer(int)`、`sleep(float)` | `sleep()` 向上取整到下一个整秒。 |
+| Python | `int`、`float` | 向上取整到下一个整秒。小于 0 按 0 处理。 |
 | Rust | `std::time::Duration` | 向上取整到下一个整秒。 |
-| TypeScript | `number` | 必须是非负的整秒数。 |
+| TypeScript | `number` | 向上取整到下一个整秒。小于 0 按 0 处理。 |
 
 等价的时长会记录完全相同的历史，因此在 PHP 中 `'30 minutes'` 和 `1800`
 会作为同一个定时器重放。不能等待真实时间流逝的测试可以使用 SDK 的测试工具；

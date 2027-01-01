@@ -446,8 +446,8 @@ Signalwarten, bis ein späteres Warten auf dasselbe Signal das nächste Signal e
 
 **Nur eine unterlegene Aktivität oder ein unterlegener Timer kann einzeln abgebrochen werden.**
 Bei einem Kind, einer Kindgruppe oder einem Signalwarten schlägt der Abbruchaufruf aus den
-Beispielen fehl, und es wird nichts gesendet. In TypeScript schlägt damit
-der Workflow-Task fehl, auch wenn der Workflow den Fehler abfängt, und der Lauf wartet auf korrigierten Code. Um ein Kind oder eine Kindgruppe in PHP, Python, Rust und TypeScript zu
+Beispielen fehl, und es wird nichts gesendet. In Python und TypeScript schlägt damit
+der Workflow-Task fehl, auch wenn der Workflow den Fehler abfängt, und der Lauf wartet auf korrigierten Code. In einem Update-Handler schlägt nur dieses Update fehl. Um ein Kind oder eine Kindgruppe in PHP, Python, Rust und TypeScript zu
 stoppen, führen Sie den Wettlauf in einem [Bereich](./cancel-and-terminate.md#cancellation-scopes) aus und brechen Sie den Bereich ab.
 Warten Sie danach in Python und Rust auf das Handle des Verlierers.
 

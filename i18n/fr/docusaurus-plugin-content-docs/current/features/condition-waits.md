@@ -84,7 +84,7 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` n’a pas d’échéance. Utilisez `workflow.AwaitCondition`
 avec un `Timeout`, et laissez le gestionnaire du signal modifier l’état que lit
 le prédicat. `AwaitCondition` renvoie `false` quand l’échéance arrive en
-premier. Un `Timeout` s’exprime en secondes entières. Consultez
+premier. Un `Timeout` est arrondi à la seconde entière supérieure. Consultez
 [Signaux](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) dans la
 documentation Go.
 
@@ -215,13 +215,13 @@ export const orderApproval = defineWorkflow(
 
 `ctx.waitForSignal()` avec un `timeout` donne `null` quand l’échéance arrive en
 premier. `ctx.condition(key, predicate, { timeout })` donne `false`. Les deux
-délais sont en secondes entières. Consultez [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) dans la référence de l’API TypeScript.
+prennent n’importe quel nombre de secondes. Consultez [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>
 
-Omettez la limite de temps pour attendre aussi longtemps qu’il le faut. Les
-limites de temps sont en secondes entières.
+Omettez la limite de temps pour attendre aussi longtemps qu’il le faut. Une
+fraction de seconde est arrondie à la seconde supérieure.
 
 ## Qui l’emporte quand les deux se produisent {#which-input-wins}
 

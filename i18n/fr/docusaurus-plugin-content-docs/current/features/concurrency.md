@@ -446,8 +446,8 @@ suivant.
 
 **Seuls une activité ou un temporisateur perdants peuvent être annulés séparément.** Pour un
 enfant, un groupe d’enfants ou une attente de signal, l’appel d’annulation des
-exemples échoue et rien n’est envoyé. En TypeScript, cela
-fait échouer la tâche de workflow, même si le workflow intercepte l’erreur, et l’exécution attend un code corrigé. Pour
+exemples échoue et rien n’est envoyé. En Python et TypeScript, cela
+fait échouer la tâche de workflow, même si le workflow intercepte l’erreur, et l’exécution attend un code corrigé. Dans un gestionnaire de mise à jour, seule cette mise à jour échoue. Pour
 arrêter un enfant ou un groupe d’enfants en PHP, Python, Rust et TypeScript, exécutez la course
 dans une [portée](./cancel-and-terminate.md#cancellation-scopes) et annulez la portée. En Python et Rust, attendez ensuite le handle du
 perdant.

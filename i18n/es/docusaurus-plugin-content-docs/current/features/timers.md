@@ -85,7 +85,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` acepta una duración positiva de segundos enteros. Devuelve su
+`workflow.Sleep` redondea la duración hacia arriba a segundos enteros. Devuelve su
 error de inmediato: el SDK lo usa para suspender el workflow en el temporizador.
 
 </TabItem>
@@ -126,8 +126,8 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` acepta segundos enteros; `ctx.sleep(seconds)` también
-acepta un float.
+`ctx.sleep(seconds)` acepta cualquier número, también con decimales.
+`ctx.start_timer(seconds)` es la misma llamada.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -161,7 +161,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` acepta un número entero no negativo de segundos.
+`ctx.sleep(seconds)` acepta cualquier número, también con decimales.
 
 </TabItem>
 </Tabs>
@@ -173,11 +173,11 @@ de duración antes de enviar el comando:
 
 | SDK | Demora aceptada | Conversión |
 | --- | --- | --- |
-| Go | `time.Duration` | Debe ser un número entero positivo de segundos. |
+| Go | `time.Duration` | Se redondea hacia arriba al siguiente segundo entero. Un valor inferior a 0 cuenta como 0. |
 | PHP | `int`, `float`, cadena de duración, `DateInterval` | Se redondea hacia arriba al siguiente segundo entero, así que `0.1` se convierte en `1`. |
-| Python | `start_timer(int)`, `sleep(float)` | `sleep()` redondea hacia arriba al siguiente segundo entero. |
+| Python | `int`, `float` | Se redondea hacia arriba al siguiente segundo entero. Un valor inferior a 0 cuenta como 0. |
 | Rust | `std::time::Duration` | Se redondea hacia arriba al siguiente segundo entero. |
-| TypeScript | `number` | Debe ser un número entero no negativo de segundos. |
+| TypeScript | `number` | Se redondea hacia arriba al siguiente segundo entero. Un valor inferior a 0 cuenta como 0. |
 
 Las duraciones equivalentes registran un historial idéntico, así que en PHP
 `'30 minutes'` y `1800` se reproducen como el mismo temporizador. Las pruebas que

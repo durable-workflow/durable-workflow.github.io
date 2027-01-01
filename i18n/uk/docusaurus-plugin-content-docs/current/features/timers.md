@@ -81,7 +81,7 @@ func remindLater(ctx workflow.Context, input Reminder) (string, error) {
 }
 ```
 
-`workflow.Sleep` приймає додатну тривалість у цілих секундах. Одразу
+`workflow.Sleep` округлює тривалість вгору до цілих секунд. Одразу
 повертайте його помилку: SDK використовує її, щоб призупинити workflow на
 timer.
 
@@ -123,8 +123,8 @@ class RemindLater:
         return (yield ctx.schedule_activity("reminders.send", [user_id]))
 ```
 
-`ctx.start_timer(seconds)` приймає цілі секунди; `ctx.sleep(seconds)` також
-приймає число з рухомою комою.
+`ctx.sleep(seconds)` приймає будь-яке число, також дробове.
+`ctx.start_timer(seconds)` — той самий виклик.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -158,7 +158,7 @@ export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, 
 });
 ```
 
-`ctx.sleep(seconds)` приймає ціле невід'ємне число секунд.
+`ctx.sleep(seconds)` приймає будь-яке число, також дробове.
 
 </TabItem>
 </Tabs>
@@ -170,11 +170,11 @@ Server зберігає затримки в цілих секундах. Кож�
 
 | SDK | Допустима затримка | Перетворення |
 | --- | --- | --- |
-| Go | `time.Duration` | Має бути додатним цілим числом секунд. |
+| Go | `time.Duration` | Округлюється вгору до наступної цілої секунди. Значення менше 0 вважається 0. |
 | PHP | `int`, `float`, рядок тривалості, `DateInterval` | Округлюється вгору до наступної цілої секунди, тож `0.1` стає `1`. |
-| Python | `start_timer(int)`, `sleep(float)` | `sleep()` округлює вгору до наступної цілої секунди. |
+| Python | `int`, `float` | Округлюється вгору до наступної цілої секунди. Значення менше 0 вважається 0. |
 | Rust | `std::time::Duration` | Округлюється вгору до наступної цілої секунди. |
-| TypeScript | `number` | Має бути цілим невід'ємним числом секунд. |
+| TypeScript | `number` | Округлюється вгору до наступної цілої секунди. Значення менше 0 вважається 0. |
 
 Еквівалентні тривалості записують однакову історію, тож у PHP `'30 minutes'`
 і `1800` проходять replay як той самий timer. Тести, які не повинні чекати

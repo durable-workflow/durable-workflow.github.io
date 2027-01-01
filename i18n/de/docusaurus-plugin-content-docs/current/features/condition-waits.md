@@ -84,7 +84,7 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` hat keine Frist. Verwenden Sie `workflow.AwaitCondition`
 mit einem `Timeout` und lassen Sie den Signal-Handler den Zustand ändern, den
 das Prädikat liest. `AwaitCondition` gibt `false` zurück, wenn die Frist zuerst
-abläuft. Ein `Timeout` zählt in ganzen Sekunden. Siehe
+abläuft. Ein `Timeout` wird auf ganze Sekunden aufgerundet. Siehe
 [Signale](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) in der
 Go-Dokumentation.
 
@@ -215,13 +215,13 @@ export const orderApproval = defineWorkflow(
 
 `ctx.waitForSignal()` mit einem `timeout` liefert `null`, wenn die Frist zuerst
 abläuft. `ctx.condition(key, predicate, { timeout })` liefert `false`. Beide
-Timeouts zählen in ganzen Sekunden. Siehe [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) in der TypeScript-API-Referenz.
+nehmen jede Anzahl von Sekunden entgegen. Siehe [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>
 
-Lassen Sie das Zeitlimit weg, um so lange zu warten, wie es dauert. Zeitlimits
-zählen in ganzen Sekunden.
+Lassen Sie das Zeitlimit weg, um so lange zu warten, wie es dauert. Ein
+Sekundenbruchteil wird aufgerundet.
 
 ## Was gilt, wenn beides eintritt {#which-input-wins}
 
