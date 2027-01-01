@@ -137,7 +137,7 @@ Vous voyez la même chose dans deux autres cas :
 
 - **Un worker ne peut pas lire une valeur enregistrée,** par exemple un signal dont le type a
   changé.
-- **La même tâche a échoué cinq fois de suite avec la même erreur.** Le SDK a peut-être refusé
+- **La même tâche a échoué cinq fois de suite,** quelle que soit l’erreur. Le SDK a peut-être refusé
   lui-même une étape invalide, ou un service dont le workflow a besoin est indisponible.
 
 **Un nom ne peut ni commencer ni finir par une espace.** Cela vaut pour les types d’activité, les

@@ -136,7 +136,7 @@ inválida não rodam de novo.
 Você vê o mesmo em mais dois casos:
 
 - **Um worker não consegue ler um valor registrado,** por exemplo um sinal cujo tipo mudou.
-- **A mesma tarefa falhou cinco vezes seguidas com o mesmo erro.** Talvez o próprio SDK tenha
+- **A mesma tarefa falhou cinco vezes seguidas,** qualquer que seja o erro. Talvez o próprio SDK tenha
   recusado uma etapa inválida, ou um serviço de que o workflow precisa esteja fora do ar.
 
 **Um nome não pode começar nem terminar com um espaço.** Isso vale para tipos de atividade, tipos de
