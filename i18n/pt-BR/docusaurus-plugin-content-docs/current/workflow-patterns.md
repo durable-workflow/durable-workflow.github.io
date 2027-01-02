@@ -101,8 +101,8 @@ func approval(ctx workflow.Context, expense Expense) (string, error) {
 		if _, err := workflow.CallActivity(ctx, Ask, Request{expense.ID, approver}); err != nil {
 			return "", err
 		}
-		answered, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-			Key: "decision-" + approver, Revision: "v1", Timeout: answerWithin,
+		answered, err := workflow.AwaitConditionFor(ctx, answerWithin, workflow.ConditionOptions{
+			Key: "decision-" + approver, Revision: "v1",
 		}, func() bool { return decision.Outcome != "" })
 		if err != nil {
 			return "", err
@@ -572,8 +572,8 @@ func trial(ctx workflow.Context, customer Customer) (string, error) {
 	cancelled := new(bool)
 	ctx = workflow.WithValue(ctx, cancelledKey{}, cancelled)
 	cancelledWithin := func(key string, timeout time.Duration) (bool, error) {
-		return workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-			Key: key, Revision: "v1", Timeout: timeout,
+		return workflow.AwaitConditionFor(ctx, timeout, workflow.ConditionOptions{
+			Key: key, Revision: "v1",
 		}, func() bool { return *cancelled })
 	}
 

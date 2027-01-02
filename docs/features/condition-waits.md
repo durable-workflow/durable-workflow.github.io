@@ -61,8 +61,8 @@ func Register(registry *worker.Registry) error {
 		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
 			approvedBy := new(string)
 			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
-			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			approved, err := workflow.AwaitConditionFor(ctx, 24*time.Hour, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1",
 			}, func() bool { return *approvedBy != "" })
 			if err != nil {
 				return "", err
@@ -72,7 +72,7 @@ func Register(registry *worker.Registry) error {
 			}
 			return order.ID + " approved by " + *approvedBy, nil
 		}),
-		// The handler runs inside AwaitCondition, with the workflow's values.
+		// The handler runs inside AwaitConditionFor, with the workflow's values.
 		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
 			*ctx.Value(approvedByKey{}).(*string) = input.By
 			return nil
@@ -81,10 +81,9 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` has no deadline. Use `workflow.AwaitCondition` with a
-`Timeout`, and let the signal handler change the state that the predicate
-reads. `AwaitCondition` returns `false` when the deadline wins. A `Timeout` is
-rounded up to whole seconds. See [Signals](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) in the Go documentation.
+`workflow.AwaitSignal` has no deadline. Use `workflow.AwaitConditionFor`, and
+let the signal handler change the state that the predicate reads. It returns
+`false` when the deadline wins. The time is rounded up to whole seconds. See [Signals](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

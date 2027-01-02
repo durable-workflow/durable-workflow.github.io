@@ -17,8 +17,8 @@
   "failures-and-recovery.md": "999251346ebcfef837bb6d230fb2ea7e4af65cd69da253e53c689a7b2a7bd096",
   "features/cancel-and-terminate.md": "33480a3363b7d87c363712ead1c78dbab80df0953abc05a94577186d6add7979",
   "features/child-workflows.md": "d2b98736c8ac2996b20eba02e78be35423cc76038e941dad9dfbdcaca269b4d8",
-  "features/concurrency.md": "f753994aec7781d15a1fbf9bf1ec618f11c183cb0e3b2802a7b56c1ff883f738",
-  "features/condition-waits.md": "3249506d8d92342a7e14d49bde2db64b1ca963ed6ae1f003306968f1e4e1f6b9",
+  "features/concurrency.md": "112456fe4299d05fabc74aa77a1bde8b9ca88aed167dd37138f488704a958014",
+  "features/condition-waits.md": "5cc5b620b7c1097724a891edb9c6142642fb64fd2a755847778e92fa210afea7",
   "features/continue-as-new.md": "ac68acd4f11cbe5d3c5cb2f257ae5996eda3f60686c868805b161c521ba77a51",
   "features/external-payload-storage.md": "51d02fc51a1cb93e21379da8b11d2f466800e4fe74add85f7d593eee86ccd6e2",
   "features/heartbeats.md": "51de1d66ff4f0f27a0ee5eb75d93497bea94e57bda5a02bb6e971a685c4dba0c",
@@ -51,7 +51,7 @@
   "polyglot/namespace-auth-workers.md": "392336ea7f677c51c62cd621d1b7813bb26b2e92cfa28759bd7857e1a1af4243",
   "polyglot/payload-protection.md": "31ceab02a6efeea5896a0a20763023e51938e7c4805950e3ecc503eb0ce3cb5e",
   "polyglot/php.md": "564102855b69ad9a393bb07156330c70380a92e653547099b73153f3b0bf5554",
-  "polyglot/polling-patterns.md": "be1367f6b01f2af8c52007fee4fc128ac3f0e7df798ec5b2ddccee3e442a1923",
+  "polyglot/polling-patterns.md": "a0fe85c36fccd9ca62e55723bf929c776358cf328bc53a8b1b1ee09bba0d45ce",
   "polyglot/python.md": "074201cac8877f60c3b9244fa462d3f9a07c1d133fcccc2b7c4ae09cb111aeb7",
   "polyglot/runtime-migration.md": "4ac1513ea9a5084223f02e9455c81741a737b2491c14fb3fc69152b4d6131607",
   "polyglot/rust-coming-from-laravel-workflows.md": "c78666dc2b619728e28337925c90c56c4dd10cb5879c23ce15a012427b7e1fce",
@@ -76,5 +76,5 @@
   "second-workflow.md": "7cf92bd62c32445c518d2f1b8b0da30f321cd2a22b96565c82e955e4c2d9247a",
   "support.md": "c0e731f60052590a17dde3afdefd46fecfd6ab938e2a70c7e46e76e840c4e233",
   "testing.md": "d1f6916b28b2e4bcad8554d29baf5409ce12e1d3a60106989ce8705a6b61a645",
-  "workflow-patterns.md": "c15f9e63474deeeb75be8e618a16d0e0d928a91bdec7cc47d9548cadd7a7f121"
+  "workflow-patterns.md": "5deca0cb9188a6d062cb925444627862ab5515c33157510486e6353e59cb024c"
 }

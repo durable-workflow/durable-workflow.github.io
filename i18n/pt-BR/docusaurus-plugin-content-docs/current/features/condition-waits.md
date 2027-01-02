@@ -61,8 +61,8 @@ func Register(registry *worker.Registry) error {
 		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
 			approvedBy := new(string)
 			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
-			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			approved, err := workflow.AwaitConditionFor(ctx, 24*time.Hour, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1",
 			}, func() bool { return *approvedBy != "" })
 			if err != nil {
 				return "", err
@@ -72,7 +72,7 @@ func Register(registry *worker.Registry) error {
 			}
 			return order.ID + " approved by " + *approvedBy, nil
 		}),
-		// The handler runs inside AwaitCondition, with the workflow's values.
+		// The handler runs inside AwaitConditionFor, with the workflow's values.
 		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
 			*ctx.Value(approvedByKey{}).(*string) = input.By
 			return nil
@@ -81,10 +81,10 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` não tem prazo. Use `workflow.AwaitCondition` com um
-`Timeout` e deixe o handler do sinal mudar o estado que o predicado lê.
-`AwaitCondition` devolve `false` quando o prazo vence primeiro. Um `Timeout` é
-arredondado para cima, em segundos inteiros. Consulte
+`workflow.AwaitSignal` não tem prazo. Use `workflow.AwaitConditionFor` e deixe
+o handler do sinal mudar o estado que o predicado lê. A função devolve `false`
+quando o prazo vence primeiro. O tempo é arredondado para cima, em segundos
+inteiros. Consulte
 [Sinais](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) na
 documentação do Go.
 

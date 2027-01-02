@@ -56,8 +56,8 @@ func Register(registry *worker.Registry) error {
 		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
 			approvedBy := new(string)
 			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
-			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			approved, err := workflow.AwaitConditionFor(ctx, 24*time.Hour, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1",
 			}, func() bool { return *approvedBy != "" })
 			if err != nil {
 				return "", err
@@ -67,7 +67,7 @@ func Register(registry *worker.Registry) error {
 			}
 			return order.ID + " approved by " + *approvedBy, nil
 		}),
-		// The handler runs inside AwaitCondition, with the workflow's values.
+		// The handler runs inside AwaitConditionFor, with the workflow's values.
 		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
 			*ctx.Value(approvedByKey{}).(*string) = input.By
 			return nil
@@ -76,7 +76,7 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` には期限がありません。`Timeout` を指定した `workflow.AwaitCondition` を使い、述語が読み取る状態をシグナルハンドラーで変更してください。期限が先に来ると、`AwaitCondition` は `false` を返します。`Timeout` は整数秒に切り上げられます。Go ドキュメントの[シグナル](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)を参照してください。
+`workflow.AwaitSignal` には期限がありません。`workflow.AwaitConditionFor` を使い、述語が読み取る状態をシグナルハンドラーで変更してください。期限が先に来ると `false` を返します。時間は整数秒に切り上げられます。Go ドキュメントの[シグナル](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
