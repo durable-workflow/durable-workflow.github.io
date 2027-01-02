@@ -56,8 +56,8 @@ func Register(registry *worker.Registry) error {
 		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
 			approvedBy := new(string)
 			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
-			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			approved, err := workflow.AwaitConditionFor(ctx, 24*time.Hour, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1",
 			}, func() bool { return *approvedBy != "" })
 			if err != nil {
 				return "", err
@@ -67,7 +67,7 @@ func Register(registry *worker.Registry) error {
 			}
 			return order.ID + " approved by " + *approvedBy, nil
 		}),
-		// The handler runs inside AwaitCondition, with the workflow's values.
+		// The handler runs inside AwaitConditionFor, with the workflow's values.
 		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
 			*ctx.Value(approvedByKey{}).(*string) = input.By
 			return nil
@@ -76,7 +76,7 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` 没有截止时间。请使用带 `Timeout` 的 `workflow.AwaitCondition`，并在信号处理器中修改谓词所读取的状态。如果截止时间先到，`AwaitCondition` 返回 `false`。`Timeout` 会向上取整到整秒。参见 Go 文档中的[信号](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)。
+`workflow.AwaitSignal` 没有截止时间。请使用 `workflow.AwaitConditionFor`，并在信号处理器中修改谓词所读取的状态。如果截止时间先到，它返回 `false`。时间会向上取整到整秒。参见 Go 文档中的[信号](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

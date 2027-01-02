@@ -274,10 +274,7 @@ import (
 var Ship = dw.Activity[string, string]("shipping.ship")
 
 func shipWithDeadline(ctx workflow.Context, orderID string) (string, error) {
-	shipment, err := workflow.PrepareActivity(Ship, orderID)
-	if err != nil {
-		return "", err
-	}
+	shipment := workflow.PrepareActivity(Ship, orderID)
 	deadline := workflow.PrepareTimer(time.Hour)
 	selection, err := workflow.Select(ctx, shipment, deadline)
 	if err != nil {

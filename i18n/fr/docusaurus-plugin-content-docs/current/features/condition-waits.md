@@ -61,8 +61,8 @@ func Register(registry *worker.Registry) error {
 		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
 			approvedBy := new(string)
 			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
-			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			approved, err := workflow.AwaitConditionFor(ctx, 24*time.Hour, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1",
 			}, func() bool { return *approvedBy != "" })
 			if err != nil {
 				return "", err
@@ -72,7 +72,7 @@ func Register(registry *worker.Registry) error {
 			}
 			return order.ID + " approved by " + *approvedBy, nil
 		}),
-		// The handler runs inside AwaitCondition, with the workflow's values.
+		// The handler runs inside AwaitConditionFor, with the workflow's values.
 		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
 			*ctx.Value(approvedByKey{}).(*string) = input.By
 			return nil
@@ -81,10 +81,10 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` n’a pas d’échéance. Utilisez `workflow.AwaitCondition`
-avec un `Timeout`, et laissez le gestionnaire du signal modifier l’état que lit
-le prédicat. `AwaitCondition` renvoie `false` quand l’échéance arrive en
-premier. Un `Timeout` est arrondi à la seconde entière supérieure. Consultez
+`workflow.AwaitSignal` n’a pas d’échéance. Utilisez
+`workflow.AwaitConditionFor`, et laissez le gestionnaire du signal modifier
+l’état que lit le prédicat. La fonction renvoie `false` quand l’échéance arrive
+en premier. La durée est arrondie à la seconde entière supérieure. Consultez
 [Signaux](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) dans la
 documentation Go.
 

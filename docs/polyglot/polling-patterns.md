@@ -256,7 +256,7 @@ func Register(registry *worker.Registry) error {
 			ctx = workflow.WithValue(ctx, latestKey{}, latest)
 			for batch := 0; batch < 50; batch++ {
 				// Wait for a revision newer than the one applied.
-				_, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{Key: "first-change", Revision: "v1"},
+				err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{Key: "first-change", Revision: "v1"},
 					func() bool { return latest.Revision > entity.Applied })
 				if err != nil {
 					return dw.Unit{}, err
@@ -264,8 +264,8 @@ func Register(registry *worker.Registry) error {
 				// Wait until no newer revision arrives for one minute.
 				for {
 					seen := latest.Revision
-					changed, err := workflow.AwaitCondition(ctx,
-						workflow.ConditionOptions{Key: "quiet-window", Revision: "v1", Timeout: time.Minute},
+					changed, err := workflow.AwaitConditionFor(ctx, time.Minute,
+						workflow.ConditionOptions{Key: "quiet-window", Revision: "v1"},
 						func() bool { return latest.Revision != seen })
 					if err != nil {
 						return dw.Unit{}, err
