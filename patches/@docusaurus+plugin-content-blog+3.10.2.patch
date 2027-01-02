@@ -1,0 +1,13 @@
+diff --git a/node_modules/@docusaurus/plugin-content-blog/lib/client/sidebarUtils.js b/node_modules/@docusaurus/plugin-content-blog/lib/client/sidebarUtils.js
+index 87bd2dd..13c9c34 100644
+--- a/node_modules/@docusaurus/plugin-content-blog/lib/client/sidebarUtils.js
++++ b/node_modules/@docusaurus/plugin-content-blog/lib/client/sidebarUtils.js
+@@ -25,7 +25,7 @@ export function useVisibleBlogSidebarItems(items) {
+ }
+ export function groupBlogSidebarItemsByYear(items) {
+     const groupedByYear = groupBy(items, (item) => {
+-        return `${new Date(item.date).getFullYear()}`;
++        return `${new Date(item.date).getUTCFullYear()}`;
+     });
+     // "as" is safe here
+     // see https://github.com/microsoft/TypeScript/pull/56805#issuecomment-2196526425
