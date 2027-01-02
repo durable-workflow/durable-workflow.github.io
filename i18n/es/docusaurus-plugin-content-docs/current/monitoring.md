@@ -133,7 +133,7 @@ antes del paso no válido no se ejecutan otra vez.
 Verás lo mismo en otros dos casos:
 
 - **Un worker no puede leer un valor registrado,** por ejemplo una señal cuyo tipo ha cambiado.
-- **La misma tarea ha fallado cinco veces seguidas con el mismo error.** Puede que el propio SDK
+- **La misma tarea ha fallado cinco veces seguidas,** sea cual sea el error. Puede que el propio SDK
   haya rechazado un paso no válido, o que no esté disponible un servicio que el workflow necesita.
 
 **Un nombre no puede empezar ni terminar con un espacio.** Vale para los tipos de actividad, los

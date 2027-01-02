@@ -135,7 +135,7 @@ don't run again.
 You see the same in two more cases:
 
 - **A worker can't read a recorded value,** for example a signal whose type has changed.
-- **The same task has failed five times in a row with the same error.** The SDK may have refused
+- **The same task has failed five times in a row,** whatever the error. The SDK may have refused
   an invalid step itself, or a service that the workflow needs is away.
 
 **A name can't begin or end with a space.** That goes for activity types, child workflow types,

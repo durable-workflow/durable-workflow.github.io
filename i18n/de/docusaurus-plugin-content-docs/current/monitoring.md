@@ -116,7 +116,7 @@ Dasselbe sehen Sie in zwei weiteren Fällen:
 
 - **Ein Worker kann einen aufgezeichneten Wert nicht lesen,** zum Beispiel ein Signal, dessen Typ
   sich geändert hat.
-- **Derselbe Task ist fünfmal hintereinander mit demselben Fehler fehlgeschlagen.** Vielleicht hat
+- **Derselbe Task ist fünfmal hintereinander fehlgeschlagen,** egal mit welchem Fehler. Vielleicht hat
   das SDK einen ungültigen Schritt selbst abgelehnt, oder ein Dienst ist nicht erreichbar, den der
   Workflow braucht.
 
